@@ -12,6 +12,7 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - **Tự cập nhật (`capcut_update.py`, 11/12/2026):** mỗi lần server khởi động, một thread nền `git fetch` + `merge --ff-only` từ `origin/main`; code mới dùng từ phiên sau. Bỏ qua khi: offline, không phải clone, `CAPCUT_MCP_AUTO_UPDATE=0`, máy có commit riêng (máy dev này: luôn "ahead" cho tới khi push), hoặc file code sửa ở máy cũng bị bản mới sửa. Template (catalog quét lại trên máy) trùng với bản mới thì lấy bản mới, bản máy cất ở `backups/update/<giờ>/`. `faces/` đổi → tự build `bin/capcut-faces`; `helper/` đổi → chỉ báo chạy `install.sh` (build lại helper mất quyền). Trạng thái: `cache/update_status.json`, hiện ở `capcut_ui_status.mcp_update`.
 - **Filter `homepath`** (`.gitattributes`, cấu hình trong `.git/config` do `install.sh` / `capcut_update.ensure_filter` đặt): repo lưu `__HOME__/` trong `templates/*.json`, checkout đổi thành home của máy, nên `git status` không thấy khác biệt do tên user. Clone mới phải chạy `install.sh` (đặt filter + viết lại templates).
 - **Quy trình:** sửa trên máy này → commit + push; máy khác tự kéo khi mở phiên Claude mới.
+- **Thử trên máy Mac thứ hai (11/12/2026):** cài từ GitHub theo INSTALL.md, kiểm tra a–d (git status sạch, đường dẫn home đúng, `mcp_update` up_to_date, thấy draft) đạt; commit này là bản thử tự cập nhật (mục e).
 
 ## Các file
 | File | Vai trò |
