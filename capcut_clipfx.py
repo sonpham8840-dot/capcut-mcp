@@ -110,7 +110,7 @@ def copy_span(d: cw.Draft, seg: dict[str, Any], a: int, b: int, volume: float = 
 
 def blur_region(d: cw.Draft, segment_id: str, box_px: list[float], start_s: float | None, end_s: float | None,
                 strength: float = 0.6, feather: float = 8.0, round_corner: float = 20.0, effect: str = "Blur",
-                track: bool = False, fps: float = 10.0) -> dict[str, Any]:
+                track: bool = False, fps: float = 10.0, effect_layer: bool = False, follow_scale: bool = False) -> dict[str, Any]:
     """Blur box_px [x0, y0, x1, y1] (canvas pixels, top-left origin) of a clip between start_s and end_s
     (timeline seconds; default the clip's whole time): copy the clip onto a track above for that span, put the
     Blur effect on the copy and a Rectangle mask over the box. track=True follows the region with SAM 2.1."""
@@ -130,38 +130,45 @@ def blur_region(d: cw.Draft, segment_id: str, box_px: list[float], start_s: floa
     x0, y0, x1, y1 = (float(v) for v in box_px)
     if x1 <= x0 or y1 <= y0:
         raise ClipFxError("box_px is [x0, y0, x1, y1] with x1 > x0 and y1 > y0 (canvas pixels from the top-left).")
-    cx, cy, dw, dh = ctrack._display_rect(d, seg, m)  # centre-origin px, y up
-
-    def to_mask(bx: float, by: float) -> tuple[float, float]:
-        """canvas px (top-left origin) -> mask centre in clip units (0 = clip centre, 1 = edge, y up)."""
-        return ((bx - W / 2) - cx) / (dw / 2), ((H / 2 - by) - cy) / (dh / 2)
-
-    mx, my = to_mask((x0 + x1) / 2, (y0 + y1) / 2)
-    mw, mh = (x1 - x0) / dw, (y1 - y0) / dh
-    # copy the clip for [a, b): same media, transform, colour; on a free video track above every picture showing
-    cp = copy_span(d, seg, a, b, volume=0.0)
-    # right above the clip's own track, so every overlay / text / logo above stays on top of the blur;
-    # reuse that track only if it already holds nothing but earlier blur copies
-    src_i = d.tracks.index(trk)
-    nxt = d.tracks[src_i + 1] if src_i + 1 < len(d.tracks) else None
-    idx = d._mat_index()
-
-    def is_blur_copy(sg: dict[str, Any]) -> bool:
-        return any(idx.get(r, ("", {}))[0] == "video_effects" and
-                   str((idx.get(r, ("", {}))[1] or {}).get("name", "")).lower() == effect.lower()
-                   for r in sg.get("extra_material_refs", [])) and sg.get("volume", 1) == 0
-    if nxt is not None and nxt["type"] == "video" and nxt["segments"] and \
-            all(is_blur_copy(sg) for sg in nxt["segments"]) and d._free(nxt, a, b - a):
-        dest = nxt
+    if effect_layer:
+        fx = d.add_effect(effect, a / US, (b - a) / US, {"blur": strength}, None)
+        dest, cp, _ = d.find_segment(fx["segment_id"])
+        mx, my = (x0 + x1) / W - 1, 1 - (y0 + y1) / H
+        dw, dh = W, H
+        mw, mh = (x1 - x0) / W, (y1 - y0) / H
     else:
-        dest = copy.deepcopy(cw._tpl("video")["track"])
-        dest.update(id=cw.new_id(), segments=[], name="", is_default_name=True, flag=0, attribute=0)
-        d.tracks.insert(src_i + 1, dest)
-    dest["segments"].append(cp)
-    dest["segments"].sort(key=lambda s: s["target_timerange"]["start"])
-    from capcut_layers import renumber
-    renumber(d)
-    fx = add_clip_effect(d, cp["id"], effect, {"blur": strength} if effect.lower() == "blur" else None)
+        cx, cy, dw, dh = ctrack._display_rect(d, seg, m)  # centre-origin px, y up
+
+        def to_mask(bx: float, by: float) -> tuple[float, float]:
+            """canvas px (top-left origin) -> mask centre in clip units (0 = clip centre, 1 = edge, y up)."""
+            return ((bx - W / 2) - cx) / (dw / 2), ((H / 2 - by) - cy) / (dh / 2)
+
+        mx, my = to_mask((x0 + x1) / 2, (y0 + y1) / 2)
+        mw, mh = (x1 - x0) / dw, (y1 - y0) / dh
+        # copy the clip for [a, b): same media, transform, colour; on a free video track above every picture showing
+        cp = copy_span(d, seg, a, b, volume=0.0)
+        # right above the clip's own track, so every overlay / text / logo above stays on top of the blur;
+        # reuse that track only if it already holds nothing but earlier blur copies
+        src_i = d.tracks.index(trk)
+        nxt = d.tracks[src_i + 1] if src_i + 1 < len(d.tracks) else None
+        idx = d._mat_index()
+
+        def is_blur_copy(sg: dict[str, Any]) -> bool:
+            return any(idx.get(r, ("", {}))[0] == "video_effects" and
+                       str((idx.get(r, ("", {}))[1] or {}).get("name", "")).lower() == effect.lower()
+                       for r in sg.get("extra_material_refs", [])) and sg.get("volume", 1) == 0
+        if nxt is not None and nxt["type"] == "video" and nxt["segments"] and \
+                all(is_blur_copy(sg) for sg in nxt["segments"]) and d._free(nxt, a, b - a):
+            dest = nxt
+        else:
+            dest = copy.deepcopy(cw._tpl("video")["track"])
+            dest.update(id=cw.new_id(), segments=[], name="", is_default_name=True, flag=0, attribute=0)
+            d.tracks.insert(src_i + 1, dest)
+        dest["segments"].append(cp)
+        dest["segments"].sort(key=lambda s: s["target_timerange"]["start"])
+        from capcut_layers import renumber
+        renumber(d)
+        fx = add_clip_effect(d, cp["id"], effect, {"blur": strength} if effect.lower() == "blur" else None)
     d.set_clip_mask(cp["id"], "Rectangle", mx, my, mw, mh, 0.0, feather, round_corner, False)
     out = {"blur_segment_id": cp["id"], "track": d.tracks.index(dest), "start_s": a / US, "end_s": b / US,
            "box_px": [round(x0), round(y0), round(x1), round(y1)], "effect": fx["params"],
@@ -175,13 +182,16 @@ def blur_region(d: cw.Draft, segment_id: str, box_px: list[float], start_s: floa
                                  at_s=a / US, video_segment_id=seg["id"], fps=fps)
         ref = path["ref"]
         kfs = []
-        for t, x, y in zip(path["t"], path["x"], path["y"]):
+        for t, x, y, size in zip(path["t"], path["x"], path["y"], path["s"]):
             rel = t - a
             if not 0 <= rel <= b - a:
                 continue
             dx = (x - path["x"][ref]) * (W / 2) / (dw / 2)
             dy = (y - path["y"][ref]) * (H / 2) / (dh / 2)
             kfs.append({"time_s": round(rel / US, 4), "x": round(mx + dx, 5), "y": round(my + dy, 5)})
+            if follow_scale and path["s"][ref] > 0:
+                ratio = size / path["s"][ref]
+                kfs[-1].update(width=mw * ratio, height=mh * ratio)
         if kfs:
             d.add_mask_keyframes(cp["id"], kfs, "linear", False)
         out["tracked_keyframes"] = len(kfs)

@@ -24,6 +24,7 @@ from typing import Any
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
+import capcut_review as crev
 import capcut_audio as caud
 import capcut_captions as ccap
 import capcut_presets as cpre
@@ -247,6 +248,146 @@ def _tracks(fn=None, *, allow_new: bool = False):
         return wrapper
 
     return decorate if fn is None else decorate(fn)
+
+
+def _source_from_sidecars(folder: Path, needle: str) -> list[dict[str, Any]]:
+    """Find source evidence in CapCut's readable project sidecars."""
+    media_suffixes = cw.IMAGE_EXT | {
+        ".mp4", ".mov", ".mxf", ".mkv", ".avi", ".webm", ".m4v", ".mts", ".m2ts", ".ts",
+        ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".aiff", ".aif", ".wma", ".caf",
+    }
+
+    def read(file: Path) -> dict:
+        try:
+            value = json.loads(file.read_bytes())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    paths: dict[str, dict] = {}
+
+    def record(path: Any, file: Path) -> None:
+        if not isinstance(path, str) or not path.startswith("/") or needle not in path.casefold():
+            return
+        if Path(path).suffix.lower() not in media_suffixes:
+            return
+        row = paths.setdefault(path.casefold(), {
+            "path": path, "filename": Path(path).name, "match_type": "path",
+            "usage": "sidecar", "evidence": [],
+        })
+        evidence = file.relative_to(folder).as_posix()
+        if evidence not in row["evidence"]:
+            row["evidence"].append(evidence)
+
+    def draft_paths(draft: dict, file: Path) -> None:
+        materials = draft.get("materials") or {}
+        for kind in ("videos", "audios"):
+            for material in materials.get(kind) or []:
+                record(material.get("path"), file)
+        for nested in materials.get("drafts") or []:
+            draft_paths(nested.get("draft") or {}, file)
+
+    agency = folder / "draft_agency_config.json"
+    for material in read(agency).get("marterials") or []:
+        record(material.get("source_path"), agency)
+    for file in sorted(folder.glob("subdraft/*/draft_content.json")):
+        draft_paths(read(file), file)
+    for file in sorted(folder.glob("Timelines/*/attachment/patch/mini_draft.json")):
+        mini = read(file).get("mini_draft_data") or {}
+        for draft in [mini, *(mini.get("material_drafts") or [])]:
+            for segment in draft.get("segments") or []:
+                material = segment.get("material") or {}
+                if material.get("type") in ("video", "photo", "sound", "music", "audio"):
+                    record(material.get("path"), file)
+
+    results = list(paths.values())
+    if "/" not in needle:
+        known_names = {row["filename"].casefold() for row in results}
+        for material in read(folder / "key_value.json").values():
+            if not isinstance(material, dict):
+                continue
+            name = material.get("materialName")
+            if not isinstance(name, str) or not name or Path(name).name != name:
+                continue
+            if (needle in name.casefold() and name.casefold() not in known_names
+                    and Path(name).suffix.lower() in media_suffixes):
+                known_names.add(name.casefold())
+                results.append({"filename": name, "match_type": "filename_only",
+                                "usage": "sidecar", "evidence": ["key_value.json"]})
+    return results
+
+
+@mcp.tool(name="capcut_find_source", annotations=READ_ONLY)
+def capcut_find_source(query: str, offset: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Find uses of a source filename or path fragment across local projects and timeline tabs.
+    Returns timeline position in seconds and HH:MM:SS:FF (nominal fps), segment id, and bin-only matches.
+    For unreadable projects, also look in CapCut sidecars. match_type is "path" or "filename_only".
+    Sidecar matches give evidence filenames. They do not verify a current timeline position.
+    Unreadable timelines are reported separately. Match is case insensitive."""
+    needle = query.strip().replace("\\", "/").casefold()
+    if not needle or offset < 0 or not 1 <= limit <= 500:
+        return {"error": "Provide a filename or path, offset >= 0 and limit 1..500."}
+    rows, skipped = [], []
+    for entry in _root_entries():
+        if entry.get("tm_draft_removed") or not entry.get("draft_fold_path"):
+            continue
+        folder = Path(entry["draft_fold_path"])
+        project = {"draft": entry.get("draft_name") or folder.name, "draft_id": entry.get("draft_id")}
+        used = set()
+        first_row = len(rows)
+        incomplete = False
+        main_id, main_name = ctim.active_timeline_id(folder)
+        timelines = [(main_id, main_name or "Timeline 01", folder / "draft_info.json")]
+        timelines.extend(ctim.secondary_timeline_paths(folder))
+        for tid, name, file in timelines:
+            try:
+                info = json.loads(file.read_bytes())
+                fps = float(info.get("fps") or 30)
+                nominal = max(1, round(fps))
+                mats = {m["id"]: m["path"] for group in ("videos", "audios")
+                        for m in info["materials"].get(group, []) if m.get("path") and needle in m["path"].casefold()}
+                for track in info.get("tracks", []):
+                    for seg in track.get("segments", []):
+                        path = mats.get(seg.get("material_id"))
+                        if not path:
+                            continue
+                        used.add(path.casefold())
+                        tr = seg["target_timerange"]
+                        start = tr["start"] / cw.US
+                        seconds, frame = divmod(round(start * fps), nominal)
+                        rows.append({**project, "path": path, "timeline": name, "timeline_id": tid,
+                                     "segment_id": seg["id"], "start_s": start,
+                                     "end_s": (tr["start"] + tr["duration"]) / cw.US,
+                                     "timecode": f"{seconds//3600:02}:{seconds//60%60:02}:{seconds%60:02}:{frame:02}",
+                                     "usage": "timeline"})
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                incomplete = True
+                skipped.append({**project, "timeline": name, "error": str(exc)[:120]})
+        try:
+            meta = json.loads((folder / "draft_meta_info.json").read_bytes())
+            for group in meta.get("draft_materials", []):
+                if group.get("type") == 0:
+                    for item in group.get("value") or []:
+                        path = item.get("file_Path") or ""
+                        if needle in path.casefold() and path.casefold() not in used:
+                            used.add(path.casefold())
+                            rows.append({**project, "path": path, "usage": "bin_unverified" if incomplete else "bin_only"})
+        except (OSError, ValueError) as exc:
+            incomplete = True
+            skipped.append({**project, "error": str(exc)[:120]})
+        for row in rows[first_row:]:
+            row["match_type"] = "path"
+        if incomplete:
+            confirmed_names = {Path(path).name for path in used}
+            for match in _source_from_sidecars(folder, needle):
+                path = match.get("path")
+                if path is not None and path.casefold() in used:
+                    continue
+                if path is None and match["filename"].casefold() in confirmed_names:
+                    continue
+                rows.append({**project, **match})
+    return {"matches": rows[offset:offset + limit], "total": len(rows), "offset": offset,
+            "has_more": offset + limit < len(rows), "skipped_count": len(skipped), "skipped": skipped[:20]}
 
 
 @mcp.tool(name="capcut_list_drafts", annotations=READ_ONLY)
@@ -3340,12 +3481,12 @@ def capcut_add_mask_keyframes(
     easing: str = "linear",
     replace: bool = False,
 ) -> dict[str, Any]:
-    """Animate the mask of a video/image clip or an adjustment layer (add the mask first with
+    """Animate the mask of a video/image clip, adjustment layer or single-mask Effect layer (add the mask first with
     capcut_set_clip_mask). Values use the same units as capcut_set_clip_mask. The draft must not be open in CapCut (CapCut itself may stay open on another project).
 
     Args:
         draft: Draft name or id.
-        segment_id: Clip or adjustment-layer id that already has a mask.
+        segment_id: Clip, adjustment or Effect segment id that already has a mask.
         keyframes: Points, each with time_s (seconds from the START OF THE SEGMENT) plus any of:
             x, y (mask centre, 0 = middle, 1 = edge, y up), width, height (fraction of the clip, or of the
             canvas on an adjustment layer), rotation (degrees), feather (0..100), round_corner (0..100).
@@ -4332,7 +4473,7 @@ def _preview_project(draft: str | None, switch: bool, auto_relink: bool = False,
 def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: bool = False,
                         columns: int = 3, tile_width: int = 480, labels: bool = True,
                         auto_relink: bool = False, dismiss_popups: bool = True,
-                        timeline: str | None = None) -> Any:
+                        timeline: str | None = None, captions: list[str] | None = None) -> Any:
     """Check many moments in one picture: seeks CapCut's player to each time (exact frame), crops the video
     frame, and returns one contact sheet (left to right, top to bottom) labelled with the time. Use it after a
     batch of edits to review titles, callouts, B-roll and cuts in a single look. About 2-3 s per frame.
@@ -4347,6 +4488,7 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
         auto_relink: If draft is given and has missing media, relink automatically before opening.
         dismiss_popups: Automatically dismiss blocking 'Link media' / 'Version update' popups.
         timeline: Optional timeline tab name or id to switch to before previewing.
+        captions: Optional note per requested frame, drawn below the timecode.
     """
     from PIL import Image as PILImage, ImageDraw, ImageFont
     try:
@@ -4354,6 +4496,8 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
             return {"error": "times_s is empty."}
         if len(times_s) > 24:
             return {"error": "At most 24 times per grid."}
+        if captions is not None and len(captions) != len(times_s):
+            return {"error": "Provide one caption per time."}
         cur, fps, aspect = _preview_project(
             draft, switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups, timeline=timeline
         )
@@ -4376,11 +4520,18 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
             if labels:
                 d = ImageDraw.Draw(img)
                 txt = f"{float(t):g}s  {pos['timecode'] or ''}"
-                bx = d.textbbox((8, 6), txt, font=font)
+                if captions and captions[i]:
+                    note = " ".join(captions[i].split())
+                    caption = note[:tw]
+                    while caption and font.getlength(caption + "…") > tw - 16:
+                        caption = caption[:-1]
+                    if caption:
+                        txt += "\n" + caption + ("…" if caption != note else "")
+                bx = d.multiline_textbbox((8, 6), txt, font=font)
                 d.rectangle((bx[0] - 4, bx[1] - 3, bx[2] + 4, bx[3] + 3), fill=(0, 0, 0))
-                d.text((8, 6), txt, font=font, fill=(255, 220, 0))
+                d.multiline_text((8, 6), txt, font=font, fill=(255, 220, 0))
             sheet.paste(img, ((i % cols) * (tw + 4), (i // cols) * (th + 4)))
-            frames.append({"time_s": float(t), **pos})
+            frames.append({"time_s": float(t), **pos, **({"caption": captions[i]} if captions else {})})
         out = cui.SHOTS / f"grid-{time.strftime('%H%M%S')}-{time.time_ns() // 1000 % 1000000:06d}.jpg"
         cui.SHOTS.mkdir(parents=True, exist_ok=True)
         sheet.save(out, quality=85)
@@ -4391,6 +4542,34 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
         return _ui_payload(info, (out, {"path": str(out), "size": {"width": sheet.width, "height": sheet.height}}))
     except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
         return {"error": str(e)}
+
+
+@mcp.tool(name="capcut_review_grid", annotations=READ_ONLY)
+def capcut_review_grid(draft: str, timeline: str | None = None, compare_from: str | None = None,
+                       switch: bool = False, columns: int = 3, tile_width: int = 480,
+                       offset: int = 0, limit: int = 24) -> Any:
+    """Build a captioned preview grid from markers and, optionally, changes since another timeline tab.
+    Captures the selected tab. Offset and limit paginate the sorted review points."""
+    if offset < 0 or not 1 <= limit <= 24:
+        return {"error": "Use offset >= 0 and limit 1..24."}
+    try:
+        folder = _resolve(draft)
+        info, tab = ctim.resolve_timeline_info(folder, timeline)
+        previous = ctim.resolve_timeline_info(folder, compare_from)[0] if compare_from else None
+        points = crev.review_points(info, previous)
+        page = points[offset:offset + limit]
+        if not page:
+            return {"error": "No review points in this page.", "total": len(points), "offset": offset}
+        result = capcut_preview_grid([p["time_s"] for p in page], draft=draft, switch=switch,
+                                     columns=columns, tile_width=tile_width, timeline=tab["id"] if tab else timeline,
+                                     captions=[p["caption"] for p in page])
+        if isinstance(result, list):
+            detail = json.loads(result[0])
+            detail.update(review_points=page, total=len(points), offset=offset, has_more=offset + limit < len(points))
+            result[0] = json.dumps(detail, ensure_ascii=False)
+        return result
+    except (DraftError, cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
 
 
 def _fps_option(fps: float) -> str:
@@ -4476,6 +4655,24 @@ def _export_target(folder: Path, info: dict[str, Any], output_path: str | None, 
     return out, how
 
 
+def _export_qc(path: Path, info: dict[str, Any], resolution: str, fps: float,
+               duration_s: float) -> dict[str, Any]:
+    """Check a finished render without treating QC failure as export failure."""
+    canvas = info.get("canvas_config") or {}
+    w, h = canvas.get("width"), canvas.get("height")
+    short = {"480P": 480, "720P": 720, "1080P": 1080, "2K": 1440, "4K": 2160, "8K": 4320}
+    height = width = None
+    if w and h and abs(max(w, h) / min(w, h) - 16 / 9) < .005:
+        size = short.get(resolution.upper())
+        if size:
+            long = 2 * round(size * 8 / 9)
+            width, height = (long, size) if w > h else (size, long)
+    try:
+        return crev.check_render(path, width, height, fps, duration_s or None, 0.5, 1.0, 600)
+    except (cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
 @mcp.tool(name="capcut_export", annotations=WRITE)
 @_ui_locked
 def capcut_export(
@@ -4498,6 +4695,7 @@ def capcut_export(
     dismiss_popups: bool = True,
     timeline: str | None = None,
     export_range: str | list[float] | None = None,
+    qc: bool = False,
 ) -> dict[str, Any]:
     """Render a project to a video file with CapCut's own Export (so every effect, font and transition comes out
     exactly as in CapCut). Optionally switch to a specific timeline tab first (timeline="..."). Opens the
@@ -4528,14 +4726,16 @@ def capcut_export(
         dry_run: Only work out and return the file path; nothing is exported.
         auto_relink: Automatically relink missing media before opening.
         dismiss_popups: Automatically dismiss blocking popups.
+        qc: Decode and check the export for black, silence, near-full-scale peaks and expected settings.
         timeline: Optional timeline tab name or id to switch to and export.
         export_range: CapCut exports only the In / Out range marked on the timeline (I / O keys) when one is set;
             the result's export_range says which. None = keep what is marked; "full" = clear it and export the
             whole timeline; [start_s, end_s] = mark that range and export it. Changing it writes the draft, so a
-            project open in CapCut is closed first (needs switch=true); the new range stays marked.
+            project open in CapCut is closed first (needs switch=true); the new range stays marked when timeline is omitted. With a named timeline the original marks are preserved.
     """
     import shutil as _sh
     import subprocess as _sp
+    render_copy = None
     try:
         folder = _resolve(draft)
         info, tl_meta = ctim.resolve_timeline_info(folder, timeline)
@@ -4552,21 +4752,34 @@ def capcut_export(
             cur_rng = cw.export_range_of(info)
             same = (cur_rng is None and want == (None, None)) or (
                 cur_rng is not None and want[0] is not None
-                and abs(cur_rng[0] / 1e6 - want[0]) < 0.02 and abs(cur_rng[1] / 1e6 - want[1]) < 0.02)
+                and cur_rng == (round(want[0] * cw.US), round(want[1] * cw.US)))
             if not same:
                 if timeline:
-                    return {"error": "export_range together with timeline is not supported yet; switch the "
-                                     "timeline first (capcut_switch_timeline) and call again."}
-                if cui.capcut_pids() and any(Path(x) == folder for x in cw.open_draft_folders()):
-                    if not switch:
-                        return {"error": f"'{folder.name}' is open in CapCut; changing its In / Out range needs "
-                                         "switch=true (CapCut saves and closes it first)."}
-                    cui.quit_capcut()
-                r = _edit(draft, lambda d: d.set_export_range(*want))
-                if r.get("error"):
-                    return r
-                range_changed = {"before": r.get("before"), "after": r.get("export_range")}
-                info, tl_meta = ctim.resolve_timeline_info(folder, timeline)
+                    # The user's saved tab and I/O marks survive render failures and process exits.
+                    if cui.capcut_pids():
+                        if not switch:
+                            return {"error": "Exporting a temporary timeline copy needs CapCut closed or switch=true."}
+                        cui.quit_capcut()
+                    with clock.draft_lock(folder).hold("copy timeline for export", 60):
+                        duplicate = cw.duplicate_draft(folder, "zz_export_" + cw.new_id())
+                    render_copy = Path(duplicate["folder"])
+                    if not tl_meta["is_main"]:
+                        ctim.switch_timeline(render_copy, tl_meta["id"])
+                    render = cw.Draft(render_copy)
+                    render.set_export_range(*want)
+                    render.save()
+                    info = render.data
+                else:
+                    if cui.capcut_pids() and any(Path(x) == folder for x in cw.open_draft_folders()):
+                        if not switch:
+                            return {"error": f"'{folder.name}' is open in CapCut; changing its In / Out range needs "
+                                             "switch=true (CapCut saves and closes it first)."}
+                        cui.quit_capcut()
+                    r = _edit(draft, lambda d: d.set_export_range(*want))
+                    if r.get("error"):
+                        return r
+                    range_changed = {"before": r.get("before"), "after": r.get("export_range")}
+                    info, tl_meta = ctim.resolve_timeline_info(folder, timeline)
         fmt = format.lower().strip(".")
         if fmt not in ("mp4", "mov"):
             return {"error": "format must be mp4 or mov."}
@@ -4583,7 +4796,8 @@ def capcut_export(
         settings = {"resolution": resolution, "bitrate": bitrate, "codec": codec, "format": fmt, "kbps": kbps,
                     "fps": _fps_option(float(fps if fps is not None else info.get("fps") or 30))}
         open_info = _open_in_editor(
-            folder, switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups, timeline=timeline
+            render_copy or folder, switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups,
+            timeline=None if render_copy else timeline
         )
         temp = f"mcp{int(time.time()) % 100000:05d}"  # typed key by key (Telex-safe): keep it short
         res = cui.export_open_project(settings, temp, timeout_s, dismiss_popups_on_stuck=dismiss_popups)
@@ -4618,12 +4832,14 @@ def capcut_export(
         want_dur = rng["duration_s"] if rng else round(info.get("duration", 0) / 1_000_000, 3)
         if rng:
             check["export_range"] = rng
-            if not rng["whole_timeline"] and range_changed is None:
+            if not rng["whole_timeline"] and export_range is None:
                 check["note"] = (f"In / Out is marked in CapCut: only {rng['start_s']}-{rng['end_s']}s was exported "
                                  f"({rng['duration_s']}s of {round(info.get('duration', 0) / 1e6, 1)}s). "
                                  'export_range="full" exports the whole timeline.')
         if range_changed:
             check["export_range_changed"] = range_changed
+        if qc:
+            check["qc"] = _export_qc(out, info, resolution, float(settings["fps"].removesuffix("fps")), want_dur)
         if want_dur and abs(out_dur - want_dur) > 0.25:
             check["duration_warning"] = f"The file is {out_dur}s, expected {want_dur}s."
         return {"ok": True, "file": str(out), **({"timeline": tl_meta["name"]} if timeline and tl_meta else {}),
@@ -4638,6 +4854,16 @@ def capcut_export(
                 "size_mb": round(int(meta.get("format", {}).get("size", 0)) / 1e6, 2)}
     except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
         return {"error": str(e)}
+    finally:
+        if render_copy is not None:
+            try:
+                if cui.open_project_folder() == str(render_copy):
+                    cui.quit_capcut()
+                cw.trash_draft(render_copy)
+            except (cw.WriteError, cui.UIError, OSError) as exc:
+                import logging
+                logging.getLogger(__name__).warning("Temporary export copy retained at %s: %s", render_copy, exc)
+
 
 
 @mcp.tool(name="capcut_set_export_range", annotations=WRITE)
@@ -4880,8 +5106,10 @@ def capcut_blur_region(
     end_s: float | None = None,
     strength: float = 0.6,
     feather: float = 8.0,
-    round_corner: float = 20.0,
+    round_corner: float | None = None,
     track: bool = False,
+    effect_layer: bool = False,
+    follow_scale: bool = False,
 ) -> dict[str, Any]:
     """Blur part of a clip (phone number, licence plate, someone's face, a screen) only while it is visible, the
     way the Vietmap edits do it: a copy of the clip for start_s..end_s on a track just above it, with CapCut's
@@ -4898,10 +5126,14 @@ def capcut_blur_region(
         strength: Blur amount 0..1 (CapCut's Blur effect parameter; 0.6 hides digits on 1080 wide).
         feather: Mask edge softness 0..100.
         round_corner: Mask corner rounding 0..100.
+        effect_layer: Create an independent purple Effect layer on the canvas.
+        follow_scale: With tracking, also animate mask width and height.
         track: Follow the region with object tracking.
     """
+    if round_corner is None:
+        round_corner = 0.0 if effect_layer else 20.0
     return _edit(draft, lambda d: cfx.blur_region(d, segment_id, box_px, start_s, end_s, strength, feather,
-                                                  round_corner, "Blur", track))
+                                                  round_corner, "Blur", track, effect_layer=effect_layer, follow_scale=follow_scale))
 
 
 @mcp.tool(name="capcut_list_tracks", annotations=READ_ONLY)
@@ -5016,6 +5248,7 @@ def capcut_export_parts(
     overwrite: bool = False,
     keep_parts: bool = False,
     dry_run: bool = False,
+    qc: bool = False,
 ) -> dict[str, Any]:
     """Export a long or heavy project in parts and join them, so each CapCut render is short and needs less memory
     (use when capcut_export_check says the risk is high, or an export froze / crashed). Splits at main-track cuts
@@ -5035,6 +5268,7 @@ def capcut_export_parts(
         bitrate: As capcut_export (Kbps number for Custom).
         switch: Allow closing another open project.
         overwrite: Replace an existing output file.
+        qc: Check the final joined file for picture, audio and settings issues.
         keep_parts: Keep the part files next to the output.
         dry_run: Only report where it would split and where the file goes.
     """
@@ -5109,6 +5343,9 @@ def capcut_export_parts(
            "size_mb": round(int(fmeta.get("size", 0)) / 1e6, 1)}
     if abs(dur - total) > 0.2:
         res["warning"] = f"Joined file is {dur:.2f}s, the project {total:.2f}s; check the joins."
+    if qc:
+        expected_fps = float(_fps_option(float(fps if fps is not None else info.get("fps") or 30)).removesuffix("fps"))
+        res["qc"] = _export_qc(out, info, resolution, expected_fps, total)
     if errors:
         res["cleanup_errors"] = errors
     return res
@@ -5635,6 +5872,88 @@ def capcut_ui_scroll(
         return _ui_payload(res, shot)
     except (cui.UIError, OSError) as e:
         return {"error": str(e)}
+
+
+@mcp.tool(name="capcut_list_markers", annotations=READ_ONLY)
+def capcut_list_markers(draft: str, timeline: str | None = None) -> dict[str, Any]:
+    """List native CapCut timeline markers. Pass a tab name or id, or omit for the active tab."""
+    try:
+        info, tab = ctim.resolve_timeline_info(_resolve(draft), timeline)
+        return {"timeline": tab, "markers": [crev.marker_row(item) for item in crev.markers(info)]}
+    except (DraftError, cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_edit_marker", annotations=WRITE)
+def capcut_edit_marker(draft: str, action: str, marker_id: str | None = None,
+                       time_s: float | None = None, title: str | None = None,
+                       color: str | None = None, timeline: str | None = None) -> dict[str, Any]:
+    """Add, update or delete a native timeline marker. Add needs time_s and title (the visible note);
+    update/delete need marker_id from capcut_list_markers. Optional color is #RRGGBB.
+    Time snaps to the tab's frame rate. The project must be closed in CapCut."""
+    try:
+        folder = _resolve(draft)
+        with clock.draft_lock(folder).hold(f"editing marker on {folder.name}", 60):
+            cw.ensure_closed(folder)
+            info, tab = ctim.resolve_timeline_info(folder, timeline)
+            result = crev.edit_marker(info, action, marker_id, time_s, title, color)
+            if tab is None or tab["is_main"]:
+                d = cw.Draft(folder)
+                d.data = info
+                backup = d.save()
+                backup_fields = {"backup": backup}
+            else:
+                file = ctim._tl_info_path(folder, tab["id"])
+                import shutil
+                backup_dir = cw.BACKUPS / folder.name / "timelines" / tab["id"]
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                stamp = time.strftime("%Y%m%d-%H%M%S")
+                tab_backup = backup_dir / f"{stamp}_{time.time_ns()}_draft_info.json"
+                shutil.copy2(file, tab_backup)
+                ctim._write_json_atomic(file, info)
+                cw._prune_backups(backup_dir)
+                backup_fields = {"timeline_backup": str(tab_backup)}
+            clock.note_write(folder, "capcut_edit_marker")
+        return {"draft": folder.name, "timeline": tab, **result, **backup_fields}
+    except (DraftError, cw.WriteError, clock.LockBusy, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_compare_timelines", annotations=READ_ONLY)
+def capcut_compare_timelines(draft: str, before: str, after: str,
+                             offset: int = 0, limit: int = 100) -> dict[str, Any]:
+    """Compare two tabs by name or id. Lists added, removed and modified segments with timeline times and
+    before/after fields. Matches IDs first, then unique matching media paths or text when IDs differ."""
+    if offset < 0 or not 1 <= limit <= 500:
+        return {"error": "Use offset >= 0 and limit 1..500."}
+    try:
+        folder = _resolve(draft)
+        old, base = ctim.resolve_timeline_info(folder, before)
+        new, target = ctim.resolve_timeline_info(folder, after)
+        changes = crev.compare(old, new)
+        settings = {key: {"before": old.get(key), "after": new.get(key)}
+                    for key in ("canvas_config", "fps") if old.get(key) != new.get(key)}
+        if old.get("duration") != new.get("duration"):
+            settings["duration_s"] = {"before": _sec(old.get("duration")), "after": _sec(new.get("duration"))}
+        return {"draft": folder.name, "before": base, "after": target, "settings": settings,
+                "total": len(changes), "offset": offset, "has_more": offset + limit < len(changes),
+                "changes": changes[offset:offset + limit]}
+    except (DraftError, cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_check_render", annotations=READ_ONLY)
+def capcut_check_render(path: str, width: int | None = None, height: int | None = None,
+                        fps: float | None = None, duration_s: float | None = None,
+                        black_s: float = 0.5, silence_s: float = 1.0, timeout_s: float = 600) -> dict[str, Any]:
+    """Decode a rendered video and check optional expected width, height, fps and duration.
+    Reports black ranges, silence below -50 dB, and sample peaks near full scale. Times use seconds.
+    Checks the first video and audio streams. CapCut can remain open."""
+    try:
+        return crev.check_render(Path(path).expanduser().resolve(), width, height, fps, duration_s,
+                                 black_s, silence_s, timeout_s)
+    except (cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
 
 
 if __name__ == "__main__":

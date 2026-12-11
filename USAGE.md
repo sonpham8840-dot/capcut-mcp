@@ -801,3 +801,22 @@ Khi mở project cũ có file source đã bị di chuyển hoặc xoá, CapCut 9
 - Mark bằng phím I / O trong CapCut, hoặc `capcut_set_export_range(draft, start_s, end_s)`; `clear=true` để bỏ. Gọi không tham số để xem vùng hiện tại.
 - `capcut_export` tôn trọng vùng đang mark (báo `export_range` + `note`); `export_range="full"` xuất cả timeline, `export_range=[a, b]` mark rồi xuất đoạn đó.
 - `capcut_export_check` / `capcut_export_parts` tính theo vùng. Chi tiết và kết quả thử: HANDOFF.md mục "Vùng In / Out".
+
+## Mask chuyển động, xuất đoạn theo tab, tìm source
+- `capcut_blur_region(..., effect_layer=true, track=true, follow_scale=true)` tạo layer Blur độc lập và keyframe vị trí, kích thước mask theo vật thể. Vùng chọn là pixel canvas tại đầu đoạn. Có thể chỉnh tay bằng `capcut_add_mask_keyframes` trên segment Effect có một mask.
+- `capcut_export(..., timeline="Version 2", export_range=[5,12])` xuất vùng trên timeline đích. Khi cần đổi vùng, dùng bản sao tạm để bảo toàn dấu In/Out và tab gốc. Khi CapCut đang mở, việc tạo bản sao cần switch=true để cho phép đóng app.
+- `capcut_find_source(query="source/Ford/")` tìm theo một phần đường dẫn hoặc tên file trên các timeline và kho Media. Kết quả phân trang, có timecode và segment_id. bin_only là file chỉ trong kho. bin_unverified là file trong kho khi có timeline không đọc được.
+
+Khi timeline hoặc kho Media không đọc được, `capcut_find_source` tìm thêm trong các file phụ đọc được của CapCut. `match_type="path"` có đường dẫn lưu trong dữ liệu. `match_type="filename_only"` chỉ có tên file và chỉ xuất hiện với truy vấn không chứa dấu phân cách thư mục. Kết quả `usage="sidecar"` có trường `evidence` ghi file phụ chứa thông tin. Các mục này chưa xác nhận vị trí clip trên timeline hiện tại. `skipped_count` vẫn đếm những file timeline hoặc kho Media không đọc được.
+
+## Marker, kiểm tra file render và so sánh timeline
+
+- `capcut_list_markers(draft, timeline)` đọc marker theo tab. `capcut_edit_marker(draft, action="add", time_s=23, title="Che biển số", timeline="V2")` tạo marker CapCut. Dùng `action="update"` hoặc `"delete"` cùng `marker_id` để sửa hoặc xoá. Thời gian làm tròn theo khung hình. Khi sửa tab phụ, đường dẫn bản sao lưu nằm ở `timeline_backup`.
+- `capcut_check_render(path, width=1080, height=1920, fps=30, duration_s=30)` giải mã file xuất và báo đoạn đen, đoạn âm lượng dưới -50 dB, mức đỉnh mẫu gần 0 dBFS và thông số lệch kỳ vọng. Mặc định báo từ 0,5 giây hình đen và 1 giây im tiếng. Có thể chỉnh `black_s` và `silence_s`.
+- `capcut_compare_timelines(draft, before="V1", after="V2")` liệt kê đoạn thêm, xoá và sửa theo thời gian. Ghép theo ID trước, sau đó theo đường dẫn media hoặc nội dung chữ nếu chỉ xuất hiện một lần ở mỗi phía. Các đoạn có nhiều ứng viên ghép sẽ hiện là thêm hoặc xoá. Hỗ trợ phân trang qua `offset` và `limit`.
+
+### Duyệt theo marker và QC tự động sau xuất
+
+- `capcut_ripple_cut` dời marker ở sau mỗi đoạn cắt và trả `markers.moved` cùng `markers.removed`. Marker nằm trong vùng cắt được bỏ khỏi timeline và giữ tên, ID, thời gian cũ trong kết quả. Vùng cắt tính từ đầu đến sát điểm cuối, nên marker đúng điểm cuối sẽ dời về điểm nối.
+- `capcut_review_grid(draft, timeline="V2", compare_from="V1")` chụp ảnh tab V2 tại marker và các mốc thay đổi so với V1. Bỏ `compare_from` để chỉ duyệt marker. Các ghi chú cùng khung được gộp. Dùng `offset` và `limit` để duyệt tối đa 24 mốc mỗi ảnh.
+- `capcut_export(..., qc=true)` kiểm tra file dựa trên thời lượng tab hoặc vùng In/Out đã xuất. `capcut_export_parts(..., qc=true)` kiểm tra MP4/MOV sau khi nối. Cả hai trả kết quả ở `qc`. So độ phân giải kỳ vọng tự động cho canvas 16:9 và 9:16. Với các tỷ lệ khác, kết quả báo kích thước thực tế.

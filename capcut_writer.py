@@ -1537,12 +1537,20 @@ class Draft:
                            replace: bool) -> dict[str, Any]:
         """Animate the clip's (or adjustment layer's) mask. Values use the same units as capcut_set_clip_mask."""
         track, seg, _ = self.find_segment(segment_id)
-        if track["type"] not in ("video", "adjust"):
-            raise WriteError("Mask keyframes go on video/image clips or adjustment layers.")
         if easing not in ("linear", "ease"):
             raise WriteError("easing must be 'linear' or 'ease'.")
-        masks = {m["id"]: m for m in self.materials.get("common_mask", [])}
-        mask = next((masks[r] for r in seg["extra_material_refs"] if r in masks), None)
+        if track["type"] == "effect":
+            effect = next((m for m in self.materials.get("video_effects", [])
+                           if m["id"] == seg["material_id"]), {})
+            attached = effect.get("effect_mask") or []
+            if len(attached) > 1:
+                raise WriteError("This effect has several masks. Select a layer with a single mask.")
+            mask = attached[0] if attached else None
+        elif track["type"] in ("video", "adjust"):
+            masks = {m["id"]: m for m in self.materials.get("common_mask", [])}
+            mask = next((masks[r] for r in seg["extra_material_refs"] if r in masks), None)
+        else:
+            raise WriteError("Mask keyframes need a clip, adjustment layer or effect layer.")
         if mask is None:
             raise WriteError("That segment has no mask yet; add one with capcut_set_clip_mask first.")
         if mask.get("resource_type") in ("custom",):
@@ -3913,8 +3921,29 @@ class Draft:
                            "spliced_ids": acts["spliced"], "shortened_ids": acts["shortened"],
                            **({"transitions_dropped_on": dropped} if dropped else {})})
         after = self.recompute_duration()
-        return {"cuts": report[::-1], "duration_before_s": round(before_dur / US, 3),
-                "duration_s": round(after / US, 3)}
+        result = {"cuts": report[::-1], "duration_before_s": round(before_dur / US, 3),
+                  "duration_s": round(after / US, 3)}
+        marks = self.data.get("time_marks")
+        if isinstance(marks, dict) and marks.get("mark_items"):
+            kept, moved, removed = [], [], []
+            for mark in marks["mark_items"]:
+                timerange = mark.get("time_range") or {}
+                start = timerange.get("start")
+                if not isinstance(start, int):
+                    kept.append(mark)
+                    continue
+                item = {"marker_id": mark.get("id"), "title": mark.get("title"), "before_s": start / US}
+                if any(a <= start < b for a, b in rs):
+                    removed.append(item)
+                    continue
+                new_start = start - sum(b - a for a, b in rs if b <= start)
+                if new_start != start:
+                    timerange["start"] = new_start
+                    moved.append({**item, "after_s": new_start / US})
+                kept.append(mark)
+            marks["mark_items"] = kept
+            result["markers"] = {"moved": moved, "removed": removed}
+        return result
 
     # -- save
     def set_canvas(self, width: int | None, height: int | None, fps: float | None) -> dict[str, Any]:
