@@ -1,0 +1,2 @@
+templates/*.json filter=homepath
+templates/**/*.json filter=homepath

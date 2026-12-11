@@ -4744,6 +4744,13 @@ def capcut_ui_status(request_permissions: bool = False) -> dict[str, Any]:
     except cui.UIError as e:
         return {"error": str(e)}
     res["sessions"] = clock.status()
+    try:
+        import capcut_update
+        up = capcut_update.status()
+        if up:
+            res["mcp_update"] = up
+    except Exception:  # noqa: BLE001 - status only
+        pass
     res["areas"] = {k: dict(zip(("x0", "y0", "x1", "y1"), v)) for k, v in cui.AREAS.items()}
     return res
 
@@ -5633,4 +5640,6 @@ def capcut_ui_scroll(
 if __name__ == "__main__":
     if not DRAFT_ROOT.exists():
         raise SystemExit(f"CapCut draft folder not found: {DRAFT_ROOT} (set CAPCUT_DRAFT_ROOT)")
+    import capcut_update
+    capcut_update.start_background()  # git pull from the repo; new code is used from the next session
     mcp.run()

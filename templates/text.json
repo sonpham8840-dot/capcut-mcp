@@ -105,7 +105,7 @@
   "recognize_model": "",
   "punc_model": "",
   "type": "text",
-  "content": "{\"styles\": [{\"fill\": {\"content\": {\"solid\": {\"color\": [1, 1, 1]}, \"render_type\": \"solid\"}}, \"range\": [0, 14], \"shadows\": [{\"thickness_projection_distance\": 0, \"diffuse\": 0.02500000037252903, \"angle\": -45, \"thickness_projection_enable\": false, \"content\": {\"solid\": {\"color\": [0, 0, 0]}, \"render_type\": \"solid\"}, \"distance\": 4.999999523162842, \"thickness_projection_angle\": -45, \"alpha\": 0.75}], \"strokes\": [{\"width\": 0.1, \"mode\": 0, \"content\": {\"solid\": {\"color\": [0.019, 0.1, 0.2]}, \"render_type\": \"solid\"}}], \"useLetterColor\": true, \"size\": 11.5, \"font\": {\"path\": \"/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf\", \"id\": \"\"}}], \"text\": \"VIETMAP H50 EV\"}",
+  "content": "{\"styles\": [{\"fill\": {\"content\": {\"solid\": {\"color\": [1, 1, 1]}, \"render_type\": \"solid\"}}, \"range\": [0, 14], \"shadows\": [{\"thickness_projection_distance\": 0, \"diffuse\": 0.02500000037252903, \"angle\": -45, \"thickness_projection_enable\": false, \"content\": {\"solid\": {\"color\": [0, 0, 0]}, \"render_type\": \"solid\"}, \"distance\": 4.999999523162842, \"thickness_projection_angle\": -45, \"alpha\": 0.75}], \"strokes\": [{\"width\": 0.1, \"mode\": 0, \"content\": {\"solid\": {\"color\": [0.019, 0.1, 0.2]}, \"render_type\": \"solid\"}}], \"useLetterColor\": true, \"size\": 11.5, \"font\": {\"path\": \"__HOME__/Library/Fonts/Gilmer Heavy.ttf\", \"id\": \"\"}}], \"text\": \"VIETMAP H50 EV\"}",
   "base_content": "",
   "words": {
    "start_time": [],
@@ -167,7 +167,7 @@
   "font_name": "",
   "font_title": "none",
   "font_size": 11.5,
-  "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+  "font_path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
   "font_id": "",
   "font_resource_id": "",
   "initial_scale": 1.0,

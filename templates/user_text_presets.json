@@ -6,7 +6,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
      "id": ""
     },
     "size": 15,
@@ -63,7 +63,7 @@
    },
    "material": {
     "text_color": "#0550a9",
-    "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+    "font_path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",

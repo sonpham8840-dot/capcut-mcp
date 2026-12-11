@@ -56,7 +56,7 @@
    "look": {
     "style": {
      "font": {
-      "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+      "path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
       "id": ""
      },
      "size": 15,
@@ -113,7 +113,7 @@
     },
     "material": {
      "text_color": "#0550a9",
-     "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "font_path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
      "font_name": "",
      "font_title": "none",
      "font_id": "",
@@ -181,7 +181,7 @@
        "type": "in",
        "start": 0,
        "duration": 500000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7667179701072350472/ae6da674b5e5286d3492fe47bf80b5c0",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7667179701072350472/ae6da674b5e5286d3492fe47bf80b5c0",
        "platform": "all",
        "resource_id": "7667179701072350472",
        "third_resource_id": "0",
@@ -210,7 +210,7 @@
        "type": "in",
        "start": 0,
        "duration": 500000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7642258878280797447/ee77f5369d141058cf244b5f31deb4ca",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7642258878280797447/ee77f5369d141058cf244b5f31deb4ca",
        "platform": "all",
        "resource_id": "7642258878280797447",
        "third_resource_id": "0",
@@ -239,7 +239,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7696785907373870349/572f7c901310aaa60311f9ef8895ba19",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7696785907373870349/572f7c901310aaa60311f9ef8895ba19",
        "platform": "all",
        "resource_id": "7696785907373870349",
        "third_resource_id": "0",
@@ -268,7 +268,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7682313283239464199/32e530dffa14ec7aa1fb39b61ff03750",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7682313283239464199/32e530dffa14ec7aa1fb39b61ff03750",
        "platform": "all",
        "resource_id": "7682313283239464199",
        "third_resource_id": "0",
@@ -297,7 +297,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7591555724346543377/acd6b0f757c054ef77f92d21ddc8f3b0",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7591555724346543377/acd6b0f757c054ef77f92d21ddc8f3b0",
        "platform": "all",
        "resource_id": "7591555724346543377",
        "third_resource_id": "0",
@@ -326,7 +326,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7647888466755194120/8888de32940454cf013eefc46031af6e",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7647888466755194120/8888de32940454cf013eefc46031af6e",
        "platform": "all",
        "resource_id": "7647888466755194120",
        "third_resource_id": "0",
@@ -355,7 +355,7 @@
        "type": "in",
        "start": 0,
        "duration": 500000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7537197388755127569/b7a2e8d48b53addcf74a7cfd2506531f",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7537197388755127569/b7a2e8d48b53addcf74a7cfd2506531f",
        "platform": "all",
        "resource_id": "7537197388755127569",
        "third_resource_id": "0",
@@ -411,7 +411,7 @@
    "look": {
     "style": {
      "font": {
-      "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+      "path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
       "id": ""
      },
      "size": 12,
@@ -468,7 +468,7 @@
     },
     "material": {
      "text_color": "#ffffff",
-     "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "font_path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
      "font_name": "",
      "font_title": "none",
      "font_id": "",
@@ -536,7 +536,7 @@
        "type": "in",
        "start": 0,
        "duration": 500000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/6724919499042066958/43a8026720374e330daf7b70a91ac7ce",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/6724919499042066958/43a8026720374e330daf7b70a91ac7ce",
        "platform": "all",
        "resource_id": "6724919499042066958",
        "third_resource_id": "6724919499042066958",
@@ -565,7 +565,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7664531520492686613/27f95588e49939b1aef6d5e55555a36e",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7664531520492686613/27f95588e49939b1aef6d5e55555a36e",
        "platform": "all",
        "resource_id": "7664531520492686613",
        "third_resource_id": "0",
@@ -594,7 +594,7 @@
        "type": "in",
        "start": 0,
        "duration": 520000,
-       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7676394813473934613/792b7441839631e736a7a52ab016378b",
+       "path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7676394813473934613/792b7441839631e736a7a52ab016378b",
        "platform": "all",
        "resource_id": "7676394813473934613",
        "third_resource_id": "0",
@@ -616,7 +616,7 @@
   "lut": {
    "name": "C1_AFANDREW",
    "intensity": 1.0,
-   "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube"
+   "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube"
   },
   "adjust": {
    "exposure": 5.83,
@@ -629,7 +629,7 @@
  },
  "music": {
   "name": "The New Funk",
-  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/music/0ae27e7be6cf41f3e41dba9a74baf393.mp3",
+  "path": "__HOME__/Movies/CapCut/User Data/Cache/music/0ae27e7be6cf41f3e41dba9a74baf393.mp3",
   "volume": 0.1778,
   "fade_in_s": 1.04,
   "fade_out_s": 0.96,

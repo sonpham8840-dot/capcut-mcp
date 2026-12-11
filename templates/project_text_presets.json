@@ -8,7 +8,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
      "id": ""
     },
     "size": 15,
@@ -65,7 +65,7 @@
    },
    "material": {
     "text_color": "#0550a9",
-    "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+    "font_path": "__HOME__/Library/Fonts/Gilmer Heavy.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -128,7 +128,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
      "id": ""
     },
     "size": 6,
@@ -185,7 +185,7 @@
    },
    "material": {
     "text_color": "#ffffff",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -248,7 +248,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
      "id": ""
     },
     "size": 23,
@@ -282,7 +282,7 @@
    },
    "material": {
     "text_color": "#0c519d",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -344,7 +344,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
      "id": ""
     },
     "size": 5,
@@ -397,7 +397,7 @@
    },
    "material": {
     "text_color": "#0550a9",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -459,7 +459,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
      "id": ""
     },
     "size": 5,
@@ -494,7 +494,7 @@
    },
    "material": {
     "text_color": "#ded372",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -556,7 +556,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
      "id": ""
     },
     "size": 12,
@@ -592,7 +592,7 @@
    },
    "material": {
     "text_color": "#ffe373",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -655,7 +655,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
      "id": ""
     },
     "size": 15,
@@ -712,7 +712,7 @@
    },
    "material": {
     "text_color": "#ffe373",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -775,7 +775,7 @@
   "look": {
    "style": {
     "font": {
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
      "id": ""
     },
     "size": 13.946883201599121,
@@ -828,7 +828,7 @@
    },
    "material": {
     "text_color": "#0550a9",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",
@@ -891,7 +891,7 @@
    "style": {
     "font": {
      "id": "",
-     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf"
+     "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf"
     },
     "size": 15.0,
     "fill": {
@@ -928,7 +928,7 @@
    },
    "material": {
     "text_color": "#f57c34",
-    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
     "font_name": "",
     "font_title": "none",
     "font_id": "",

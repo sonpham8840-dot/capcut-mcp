@@ -15,6 +15,12 @@ if [[ -z "$UV" ]]; then
 fi
 command -v ffmpeg >/dev/null || { command -v brew >/dev/null && brew install ffmpeg || echo "Cảnh báo: thiếu ffmpeg (cần cho phụ đề, beat, tracking)."; }
 
+# Bản clone từ GitHub: bật filter đường dẫn home (repo lưu __HOME__/, mỗi máy thấy home của mình) để
+# `git pull` / tự cập nhật không vướng templates/
+if [[ -d "$DIR/.git" ]]; then
+  (cd "$DIR" && python3 -c "import capcut_update as u; u.ensure_filter(); u.resmudge_templates(); print('Git filter OK; MCP tự cập nhật từ GitHub mỗi lần khởi động (tắt: CAPCUT_MCP_AUTO_UPDATE=0).')")
+fi
+
 # Mẫu JSON chứa đường dẫn tài nguyên CapCut theo thư mục home của máy cũ: đổi sang home máy này
 "$UV" run --quiet python - "$DIR" "$HOME" <<'PY'
 import re, sys

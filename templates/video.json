@@ -301,7 +301,7 @@
     "report_name": "",
     "type": "lut",
     "sub_type": "none",
-    "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube;/Applications/CapCut.app/Contents/MacOS/../Resources/DefaultAdjustBundle/FC",
+    "path": "__HOME__/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube;/Applications/CapCut.app/Contents/MacOS/../Resources/DefaultAdjustBundle/FC",
     "value": 1.0,
     "visible": true,
     "item_effect_type": 0,
@@ -336,7 +336,7 @@
      "custom_target_feature_path": ""
     },
     "multi_language_current": "",
-    "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+    "lumi_hub_path": "__HOME__/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
     "covering_relation_change": 0,
     "beauty_face_auto_preset_id": "",
     "beauty_body_auto_preset_id": "",
