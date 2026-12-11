@@ -35,3 +35,10 @@ MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (
 
 ## Gói này không kèm
 - `backups/` (backup project của máy cũ), `.venv-tracker/` (tạo lại bằng `--tracker`), các file `*.bak-*` (bản sao mã cũ), `locks/` (khoá giữa các phiên), `cache/transcripts/` (bản chép lời source video của máy cũ).
+
+
+## Cài từ GitHub và tự cập nhật
+1. Có quyền vào repo `sonpham8840-dot/capcut-mcp` (chủ repo mời tài khoản GitHub của máy này), cài `gh` (`brew install gh`) và chạy `gh auth login` một lần.
+2. `gh repo clone sonpham8840-dot/capcut-mcp ~/tools/capcut-mcp` rồi `zsh ~/tools/capcut-mcp/install.sh`.
+3. Từ đó MCP tự `git pull` mỗi lần khởi động (mở phiên Claude mới); bản mới dùng từ phiên kế tiếp. Xem trạng thái bằng `capcut_ui_status` (mục `mcp_update`). Tắt: đặt biến môi trường `CAPCUT_MCP_AUTO_UPDATE=0` cho MCP.
+4. Nếu bản mới báo `helper_changed`: chạy lại `install.sh` và cấp lại quyền Accessibility + Screen Recording cho "CapCut MCP Helper".

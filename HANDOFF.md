@@ -9,6 +9,9 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 
 ## Git / GitHub
 - Repo private `sonpham8840-dot/capcut-mcp` (nhánh `main`, push bằng `gh` HTTPS). Commit dùng email noreply của GitHub (cấu hình riêng trong repo). `.gitignore` bỏ backups / cache / locks / venv / binary đã build. Sửa xong thì commit + push.
+- **Tự cập nhật (`capcut_update.py`, 11/12/2026):** mỗi lần server khởi động, một thread nền `git fetch` + `merge --ff-only` từ `origin/main`; code mới dùng từ phiên sau. Bỏ qua khi: offline, không phải clone, `CAPCUT_MCP_AUTO_UPDATE=0`, máy có commit riêng (máy dev này: luôn "ahead" cho tới khi push), hoặc file code sửa ở máy cũng bị bản mới sửa. Template (catalog quét lại trên máy) trùng với bản mới thì lấy bản mới, bản máy cất ở `backups/update/<giờ>/`. `faces/` đổi → tự build `bin/capcut-faces`; `helper/` đổi → chỉ báo chạy `install.sh` (build lại helper mất quyền). Trạng thái: `cache/update_status.json`, hiện ở `capcut_ui_status.mcp_update`.
+- **Filter `homepath`** (`.gitattributes`, cấu hình trong `.git/config` do `install.sh` / `capcut_update.ensure_filter` đặt): repo lưu `__HOME__/` trong `templates/*.json`, checkout đổi thành home của máy, nên `git status` không thấy khác biệt do tên user. Clone mới phải chạy `install.sh` (đặt filter + viết lại templates).
+- **Quy trình:** sửa trên máy này → commit + push; máy khác tự kéo khi mở phiên Claude mới.
 
 ## Các file
 | File | Vai trò |
@@ -29,6 +32,7 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 | `capcut_clipfx.py` | Hiệu ứng gắn clip, làm mờ vùng (bản sao + Blur + mask, có bám) |
 | `capcut_layers.py` | Thứ tự track, MC tách nền trên hiệu ứng |
 | `capcut_exportplan.py` | Kiểm tra trước khi xuất, chia phần + nối |
+| `capcut_update.py` | Tự cập nhật từ GitHub khi server khởi động + filter đường dẫn home cho templates |
 | `capcut_lock.py` | Khoá giữa các phiên Claude (giao diện CapCut, từng draft) + ai vừa ghi draft nào |
 | `capcut_audiocheck.py` | Dựng lại tiếng timeline bằng ffmpeg, đo LUFS / peak / nhạc so với giọng / SFX / im lặng |
 | `capcut_pool.py` | Bộ worker song song dùng chung (spawn, mọi nhân, giữ suốt phiên; `CAPCUT_MCP_WORKERS` để giới hạn). Hàm gửi vào pool phải nằm ở module (không trong server.py) |
