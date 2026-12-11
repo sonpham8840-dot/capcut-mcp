@@ -820,3 +820,7 @@ Khi timeline hoặc kho Media không đọc được, `capcut_find_source` tìm 
 - `capcut_ripple_cut` dời marker ở sau mỗi đoạn cắt và trả `markers.moved` cùng `markers.removed`. Marker nằm trong vùng cắt được bỏ khỏi timeline và giữ tên, ID, thời gian cũ trong kết quả. Vùng cắt tính từ đầu đến sát điểm cuối, nên marker đúng điểm cuối sẽ dời về điểm nối.
 - `capcut_review_grid(draft, timeline="V2", compare_from="V1")` chụp ảnh tab V2 tại marker và các mốc thay đổi so với V1. Bỏ `compare_from` để chỉ duyệt marker. Các ghi chú cùng khung được gộp. Dùng `offset` và `limit` để duyệt tối đa 24 mốc mỗi ảnh.
 - `capcut_export(..., qc=true)` kiểm tra file dựa trên thời lượng tab hoặc vùng In/Out đã xuất. `capcut_export_parts(..., qc=true)` kiểm tra MP4/MOV sau khi nối. Cả hai trả kết quả ở `qc`. So độ phân giải kỳ vọng tự động cho canvas 16:9 và 9:16. Với các tỷ lệ khác, kết quả báo kích thước thực tế.
+
+### Gom source về một thư mục
+
+Gọi `capcut_collect_source(draft, root_folder="/Volumes/Media/Ten du an/source", dry_run=true)` để xem danh sách sao chép. Bỏ `dry_run` sau khi đóng project trong CapCut. Tool sao chép source video, ảnh và âm thanh từ các thư mục bên ngoài, sau đó cập nhật các tab timeline và kho Media sang bản trong root. Hai file trùng tên nhưng khác dữ liệu được giữ bằng tên riêng. Chạy lại sau khi kéo thêm source vào CapCut. Dữ liệu timeline và kho Media trước khi sửa được lưu ở đường dẫn `backup` trong kết quả. Nếu file gốc đã mất, relink trước hoặc truyền `allow_missing=true` để gom những file còn đọc được.

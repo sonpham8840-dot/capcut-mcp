@@ -24,6 +24,7 @@ from typing import Any
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
+import capcut_collect as ccollect
 import capcut_review as crev
 import capcut_audio as caud
 import capcut_captions as ccap
@@ -2177,6 +2178,30 @@ def capcut_remove_from_media_bin(draft: str, items: list[str], force: bool = Fal
         force: Also remove entries whose file is used on the timeline.
     """
     return _edit(draft, lambda d: d.remove_from_bin(items, force))
+
+
+@mcp.tool(name="capcut_collect_source", annotations=WRITE)
+def capcut_collect_source(draft: str, root_folder: str, dry_run: bool = False,
+                          allow_missing: bool = False) -> dict[str, Any]:
+    """Copy external video, image and audio sources into one directory and relink timeline tabs and the Media bin.
+    Original files are kept. Choose a persistent absolute root folder, such as the shoot's source/ directory.
+    dry_run previews the copy plan. If a source is missing, writes are blocked unless allow_missing=true.
+    Close this project in CapCut before applying. Run again after importing more files."""
+    try:
+        folder = _resolve(draft)
+        root = Path(root_folder).expanduser()
+        if not root.is_absolute():
+            return {"error": "root_folder must be an absolute directory path."}
+        if dry_run:
+            return ccollect.collect_source(folder, root.resolve(), True, allow_missing)
+        with clock.draft_lock(folder).hold(f"collecting sources for {folder.name}", 60):
+            cw.ensure_closed(folder)
+            result = ccollect.collect_source(folder, root.resolve(), False, allow_missing)
+            if result["written"]:
+                clock.note_write(folder, "capcut_collect_source")
+            return result
+    except (DraftError, cw.WriteError, clock.LockBusy, OSError, ValueError) as exc:
+        return {"error": str(exc)}
 
 
 @mcp.tool(name="capcut_relink_media", annotations=WRITE)
