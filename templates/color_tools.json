@@ -1,0 +1,240 @@
+{
+ "hsl": {
+  "id": "DE1646DB-32A1-4C26-8025-44A8E37FB3D0",
+  "constant_material_id": "8D08449E-5A15-48AE-A2B0-19069E8C298B",
+  "hsl_color_type": 1,
+  "hue": 0,
+  "saturation": 0,
+  "lightness": 0,
+  "interacting": true,
+  "version": "1",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4",
+  "type": "hsl",
+  "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+  "custom_color": "#FFE64444",
+  "resource_id": "",
+  "source_platform": 0
+ },
+ "color_curves": {
+  "id": "B7C5CCD3-F4EF-4C60-B838-3401AD780D6B",
+  "type": "color_curves",
+  "panel": "adjust_collection",
+  "resource_id": "7670101377590250773",
+  "source_platform": 1,
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4",
+  "luma": [],
+  "red": [],
+  "green": [],
+  "blue": [],
+  "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+  "link_status": false,
+  "select_channel": 0
+ },
+ "log_color_wheels": {
+  "id": "D9A483F3-0B43-4A63-BD02-7E9DCC43EAB7",
+  "type": "log_color_wheels",
+  "panel": "adjust_collection",
+  "resource_id": "7670101377590250773",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4",
+  "shadow": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "midtone": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "highlight": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "offset": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "intensity": 1.0,
+  "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+  "source_platform": 1
+ },
+ "primary_color_wheels": {
+  "id": "C7409E87-2E78-41CC-BE8A-143C6C0BB8D4",
+  "type": "primary_color_wheels",
+  "panel": "adjust_collection",
+  "resource_id": "7670101377590250773",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4",
+  "lift": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "gamma": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "gain": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "offset": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "luma": 0.0,
+   "saturation": 0.0
+  },
+  "intensity": 1.0,
+  "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+  "source_platform": 1
+ },
+ "matting_on": {
+  "flag": 3,
+  "path": "##_draftpath_placeholder_0E685133-18CE-45ED-8CB8-2904A212EC80_##/matting/5baaf1fa9c6e96f338ff82a691256610",
+  "interactiveTime": [],
+  "has_use_quick_brush": false,
+  "strokes": [],
+  "has_use_quick_eraser": false,
+  "expansion": 0,
+  "feather": 0,
+  "reverse": false,
+  "custom_matting_id": "3DECCB60-A0ED-492D-B32B-016263FF9410",
+  "enable_matting_stroke": false,
+  "is_clould": false,
+  "mask_video_path": "",
+  "cloud_product_fps": 0.0,
+  "usage": ""
+ },
+ "video_algorithm_enhance": {
+  "algorithms": [
+   {
+    "algorithm_id": "",
+    "type": "QualityEnhance",
+    "req_key": "",
+    "prompt": "",
+    "node_key": "",
+    "apply_group_id": "",
+    "node_input": [],
+    "node_output": {
+     "apply_index": 0
+    },
+    "is_from_intelligent_quality": false,
+    "aigc_output_config": {
+     "output_duration_us": 0,
+     "output_resolution": "",
+     "output_aspect_ratio": ""
+    }
+   }
+  ],
+  "time_range": {
+   "start": 2000000,
+   "duration": 9000000
+  },
+  "path": "##_draftpath_placeholder_0E685133-18CE-45ED-8CB8-2904A212EC80_##/Resources/videoAlg/f2b0be290667be4ccec95bccebcd419a_2000000_9000000.mp4",
+  "gameplay_configs": [],
+  "ai_in_painting_config": [],
+  "complement_frame_config": null,
+  "motion_blur_config": null,
+  "deflicker": null,
+  "noise_reduction": null,
+  "quality_enhance": {
+   "level": 1,
+   "from": "multi_track",
+   "func_from": ""
+  },
+  "super_resolution": null,
+  "ai_background_configs": [],
+  "smart_complement_frame": null,
+  "aigc_generate": null,
+  "aigc_generate_list": [],
+  "mouth_shape_driver": null,
+  "ai_expression_driven": null,
+  "ai_motion_driven": null,
+  "image_interpretation": null,
+  "story_video_modify_video_config": {
+   "task_id": "",
+   "is_overwrite_last_video": false,
+   "tracker_task_id": "",
+   "generate_id": "",
+   "generate_card_id": ""
+  },
+  "skip_algorithm_index": []
+ },
+ "chroma": {
+  "id": "297CD3A7-4B00-4FF4-B808-ED61F6EF8B2A",
+  "type": "chroma",
+  "color": "",
+  "intensity_value": 0.2,
+  "shadow_value": 0.0,
+  "path": "/Applications/CapCut.app/Contents/Resources/Chroma2",
+  "resource_id": "",
+  "should_transfer_color": true,
+  "edge_smooth_value": 0.0,
+  "spill_value": 0.0,
+  "version": "v2"
+ },
+ "matting_off": {
+  "flag": 0,
+  "path": "",
+  "interactiveTime": [],
+  "has_use_quick_brush": false,
+  "strokes": [],
+  "has_use_quick_eraser": false,
+  "expansion": 0,
+  "feather": 0,
+  "reverse": false,
+  "custom_matting_id": "",
+  "enable_matting_stroke": false,
+  "is_clould": false,
+  "mask_video_path": "",
+  "cloud_product_fps": 0.0,
+  "usage": ""
+ },
+ "video_algorithm_off": {
+  "algorithms": [],
+  "time_range": null,
+  "path": "",
+  "gameplay_configs": [],
+  "ai_in_painting_config": [],
+  "complement_frame_config": null,
+  "motion_blur_config": null,
+  "deflicker": null,
+  "noise_reduction": null,
+  "quality_enhance": null,
+  "super_resolution": null,
+  "ai_background_configs": [],
+  "smart_complement_frame": null,
+  "aigc_generate": null,
+  "aigc_generate_list": [],
+  "mouth_shape_driver": null,
+  "ai_expression_driven": null,
+  "ai_motion_driven": null,
+  "image_interpretation": null,
+  "story_video_modify_video_config": {
+   "task_id": "",
+   "is_overwrite_last_video": false,
+   "tracker_task_id": "",
+   "generate_id": "",
+   "generate_card_id": ""
+  },
+  "skip_algorithm_index": []
+ }
+}

@@ -1,0 +1,120 @@
+[
+ {
+  "name": "Vietmap",
+  "source": "saved",
+  "saved_at": "2026-11-20 16:45",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "id": ""
+    },
+    "size": 15,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.019607843831181526,
+        0.3137255012989044,
+        0.6627451181411743
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.07999999821186066,
+      "mode": 0,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "thickness_projection_distance": 0,
+      "diffuse": 0.02500000037252903,
+      "angle": -45,
+      "thickness_projection_enable": false,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 4.999999523162842,
+      "thickness_projection_angle": -45,
+      "alpha": 0.3554193079471588
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#0550a9",
+    "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 15.0,
+    "border_color": "#ffffff",
+    "border_width": 0.07999999821186066,
+    "border_alpha": 1.0,
+    "border_mode": 0,
+    "has_shadow": true,
+    "shadow_color": "#000000",
+    "shadow_alpha": 0.3554193079471588,
+    "shadow_smoothing": 0.45000000670552254,
+    "shadow_distance": 4.999999523162842,
+    "shadow_point": {
+     "x": 0.636396042376431,
+     "y": -0.6363960423764309
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7555815587344158013"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": 0.0,
+    "scale": 1.0,
+    "rotation": 0.0
+   },
+   "sample_text": "vietmap"
+  }
+ }
+]

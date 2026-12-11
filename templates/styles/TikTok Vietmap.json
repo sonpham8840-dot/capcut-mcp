@@ -1,0 +1,675 @@
+{
+ "name": "TikTok Vietmap",
+ "source_draft": "H50_Tinhnang",
+ "canvas": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 25.0
+ },
+ "duration_s": 43.24,
+ "text_styles": [
+  {
+   "id": "t1",
+   "count": 7,
+   "font": "Gilmer Heavy",
+   "fill": "#0550A9",
+   "stroke": {
+    "color": "#FFFFFF",
+    "width": 0.08
+   },
+   "background": "",
+   "shadow": true,
+   "size": {
+    "min": 13.0,
+    "median": 15.0,
+    "max": 19.0
+   },
+   "y_median": -0.483,
+   "x_median": 0.0,
+   "in_animations": [
+    "Fuzzy Zoom",
+    "Glow Pop",
+    "Pop Flash",
+    "Starry Cursor",
+    "Stencil Motion",
+    "Tilt Spin",
+    "Zoom-In Blur"
+   ],
+   "out_animations": [],
+   "sfx": [
+    "UI Prompt",
+    "success06",
+    "special effects55",
+    "Simple clock clock sound",
+    "Drip Drip, the Wrong Answer",
+    "answer wrong",
+    "Kirararin ☆ Sound that a little good thing happened(134842)"
+   ],
+   "sfx_volume": 1.0,
+   "examples": [
+    "Kết nối với\nVIETMAP LIVE",
+    "Giữ tập trung khi lái xe",
+    "Nhìn trong 1 giây",
+    "Không thấy kịp",
+    "1 giây mất tập trung"
+   ],
+   "look": {
+    "style": {
+     "font": {
+      "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+      "id": ""
+     },
+     "size": 15,
+     "fill": {
+      "content": {
+       "solid": {
+        "color": [
+         0.019607843831181526,
+         0.3137255012989044,
+         0.6627451181411743
+        ]
+       },
+       "render_type": "solid"
+      }
+     },
+     "strokes": [
+      {
+       "width": 0.07999999821186066,
+       "mode": 0,
+       "content": {
+        "solid": {
+         "color": [
+          1,
+          1,
+          1
+         ]
+        },
+        "render_type": "solid"
+       }
+      }
+     ],
+     "shadows": [
+      {
+       "thickness_projection_distance": 0,
+       "diffuse": 0.02500000037252903,
+       "angle": -45,
+       "thickness_projection_enable": false,
+       "content": {
+        "solid": {
+         "color": [
+          0,
+          0,
+          0
+         ]
+        },
+        "render_type": "solid"
+       },
+       "distance": 4.999999523162842,
+       "thickness_projection_angle": -45,
+       "alpha": 0.3554193079471588
+      }
+     ],
+     "useLetterColor": true
+    },
+    "material": {
+     "text_color": "#0550a9",
+     "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "font_name": "",
+     "font_title": "none",
+     "font_id": "",
+     "font_resource_id": "",
+     "font_size": 15.0,
+     "border_color": "#ffffff",
+     "border_width": 0.07999999821186066,
+     "border_alpha": 1.0,
+     "border_mode": 0,
+     "has_shadow": true,
+     "shadow_color": "#000000",
+     "shadow_alpha": 0.3554193079471588,
+     "shadow_smoothing": 0.45000000670552254,
+     "shadow_distance": 4.999999523162842,
+     "shadow_point": {
+      "x": 0.636396042376431,
+      "y": -0.6363960423764309
+     },
+     "shadow_angle": -45.0,
+     "background_color": "",
+     "background_alpha": 1.0,
+     "background_style": 0,
+     "background_round_radius": 0.0,
+     "background_width": 0.14,
+     "background_height": 0.14,
+     "background_vertical_offset": 0.0,
+     "background_horizontal_offset": 0.0,
+     "background_fill": "",
+     "alignment": 1,
+     "typesetting": 0,
+     "letter_spacing": 0.0,
+     "line_spacing": 0.16999999999999998,
+     "line_max_width": 0.82,
+     "bold_width": 0.0,
+     "italic_degree": 0,
+     "underline": false,
+     "underline_width": 0.05,
+     "underline_offset": 0.22,
+     "global_alpha": 1.0,
+     "text_alpha": 1.0,
+     "check_flag": 47,
+     "text_preset_resource_id": "7555815587344158013"
+    },
+    "glow": null,
+    "transform": {
+     "x": 0.19917339780766463,
+     "y": -0.483009708737864,
+     "scale": 1.0,
+     "rotation": 0.0
+    },
+    "sample_text": "Kết nối với\nVIETMAP LIVE"
+   },
+   "animations": [
+    {
+     "sig": [
+      [
+       "in",
+       "Stencil Motion"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7667179701072350472",
+       "type": "in",
+       "start": 0,
+       "duration": 500000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7667179701072350472/ae6da674b5e5286d3492fe47bf80b5c0",
+       "platform": "all",
+       "resource_id": "7667179701072350472",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Stencil Motion",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Zoom-In Blur"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7642258878280797447",
+       "type": "in",
+       "start": 0,
+       "duration": 500000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7642258878280797447/ee77f5369d141058cf244b5f31deb4ca",
+       "platform": "all",
+       "resource_id": "7642258878280797447",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Zoom-In Blur",
+       "category_id": "ruchang",
+       "category_name": "text",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113063023172018001233746C464"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Pop Flash"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7696785907373870349",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7696785907373870349/572f7c901310aaa60311f9ef8895ba19",
+       "platform": "all",
+       "resource_id": "7696785907373870349",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Pop Flash",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Starry Cursor"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7682313283239464199",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7682313283239464199/32e530dffa14ec7aa1fb39b61ff03750",
+       "platform": "all",
+       "resource_id": "7682313283239464199",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Starry Cursor",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Tilt Spin"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7591555724346543377",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7591555724346543377/acd6b0f757c054ef77f92d21ddc8f3b0",
+       "platform": "all",
+       "resource_id": "7591555724346543377",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Tilt Spin",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Glow Pop"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7647888466755194120",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7647888466755194120/8888de32940454cf013eefc46031af6e",
+       "platform": "all",
+       "resource_id": "7647888466755194120",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Glow Pop",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Fuzzy Zoom"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7537197388755127569",
+       "type": "in",
+       "start": 0,
+       "duration": 500000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7537197388755127569/b7a2e8d48b53addcf74a7cfd2506531f",
+       "platform": "all",
+       "resource_id": "7537197388755127569",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Fuzzy Zoom",
+       "category_id": "ruchang",
+       "category_name": "text",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113063023172018001233746C464"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "count": 3,
+   "font": "Gilmer Heavy",
+   "fill": "#FFFFFF",
+   "stroke": {
+    "color": "#0550A9",
+    "width": 0.08
+   },
+   "background": "",
+   "shadow": true,
+   "size": {
+    "min": 12.0,
+    "median": 13.0,
+    "max": 15.0
+   },
+   "y_median": -0.4717,
+   "x_median": 0.0,
+   "in_animations": [
+    "Cry Tears-I",
+    "Popup Merge",
+    "Zoom In"
+   ],
+   "out_animations": [],
+   "sfx": [
+    "Kirararin ☆ Sound that a little good thing happened(134842)",
+    "Hmm? The Question",
+    "pop! (tapping the mouth with a hand)(912415)",
+    "Attention, warning sound, sound effect of alarm! 08"
+   ],
+   "sfx_volume": 1.0,
+   "examples": [
+    "Dữ liệu cảnh báo\ngiao thông",
+    "Xe đang chạy\nvận tốc bao nhiêu?",
+    "Rơi vào tình huống\nkhông an toàn"
+   ],
+   "look": {
+    "style": {
+     "font": {
+      "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+      "id": ""
+     },
+     "size": 12,
+     "fill": {
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     },
+     "strokes": [
+      {
+       "width": 0.07999999821186066,
+       "mode": 0,
+       "content": {
+        "solid": {
+         "color": [
+          0.019607843831181526,
+          0.3137255012989044,
+          0.6627451181411743
+         ]
+        },
+        "render_type": "solid"
+       }
+      }
+     ],
+     "shadows": [
+      {
+       "thickness_projection_distance": 0,
+       "diffuse": 0.02500000037252903,
+       "angle": -45,
+       "thickness_projection_enable": false,
+       "content": {
+        "solid": {
+         "color": [
+          1,
+          1,
+          1
+         ]
+        },
+        "render_type": "solid"
+       },
+       "distance": 4.999999523162842,
+       "thickness_projection_angle": -45,
+       "alpha": 0.9389156103134155
+      }
+     ],
+     "useLetterColor": true
+    },
+    "material": {
+     "text_color": "#ffffff",
+     "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "font_name": "",
+     "font_title": "none",
+     "font_id": "",
+     "font_resource_id": "",
+     "font_size": 12.0,
+     "border_color": "#0550a9",
+     "border_width": 0.07999999821186066,
+     "border_alpha": 1.0,
+     "border_mode": 0,
+     "has_shadow": true,
+     "shadow_color": "#ffffff",
+     "shadow_alpha": 0.9389156103134155,
+     "shadow_smoothing": 0.45000000670552254,
+     "shadow_distance": 4.999999523162842,
+     "shadow_point": {
+      "x": 0.636396042376431,
+      "y": -0.6363960423764309
+     },
+     "shadow_angle": -45.0,
+     "background_color": "",
+     "background_alpha": 1.0,
+     "background_style": 0,
+     "background_round_radius": 0.0,
+     "background_width": 0.14,
+     "background_height": 0.14,
+     "background_vertical_offset": 0.0,
+     "background_horizontal_offset": 0.0,
+     "background_fill": "",
+     "alignment": 1,
+     "typesetting": 0,
+     "letter_spacing": 0.0,
+     "line_spacing": 0.02,
+     "line_max_width": 0.82,
+     "bold_width": 0.0,
+     "italic_degree": 0,
+     "underline": false,
+     "underline_width": 0.05,
+     "underline_offset": 0.22,
+     "global_alpha": 1.0,
+     "text_alpha": 1.0,
+     "check_flag": 47,
+     "text_preset_resource_id": "7555815587344158013"
+    },
+    "glow": null,
+    "transform": {
+     "x": 0.11798561151079134,
+     "y": 0.5550161812297735,
+     "scale": 1.0,
+     "rotation": 0.0
+    },
+    "sample_text": "Dữ liệu cảnh báo\ngiao thông"
+   },
+   "animations": [
+    {
+     "sig": [
+      [
+       "in",
+       "Zoom In"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "6724919499042066958",
+       "type": "in",
+       "start": 0,
+       "duration": 500000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/6724919499042066958/43a8026720374e330daf7b70a91ac7ce",
+       "platform": "all",
+       "resource_id": "6724919499042066958",
+       "third_resource_id": "6724919499042066958",
+       "source_platform": 1,
+       "name": "Zoom In",
+       "category_id": "ruchang",
+       "category_name": "text",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113063023172018001233746C464"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Popup Merge"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7664531520492686613",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7664531520492686613/27f95588e49939b1aef6d5e55555a36e",
+       "platform": "all",
+       "resource_id": "7664531520492686613",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Popup Merge",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    },
+    {
+     "sig": [
+      [
+       "in",
+       "Cry Tears-I"
+      ]
+     ],
+     "count": 1,
+     "dicts": [
+      {
+       "id": "7676394813473934613",
+       "type": "in",
+       "start": 0,
+       "duration": 520000,
+       "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7676394813473934613/792b7441839631e736a7a52ab016378b",
+       "platform": "all",
+       "resource_id": "7676394813473934613",
+       "third_resource_id": "0",
+       "source_platform": 1,
+       "name": "Cry Tears-I",
+       "category_id": "ruchang",
+       "category_name": "In",
+       "panel": "",
+       "material_type": "sticker",
+       "anim_adjust_params": null,
+       "request_id": "20261113104749060D1123E7B4247FCD94"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "color": {
+  "lut": {
+   "name": "C1_AFANDREW",
+   "intensity": 1.0,
+   "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube"
+  },
+  "adjust": {
+   "exposure": 5.83,
+   "contrast": 13.23,
+   "highlights": -13.64,
+   "shadows": 9.53
+  },
+  "clips": 3,
+  "of_video_clips": 9
+ },
+ "music": {
+  "name": "The New Funk",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/music/0ae27e7be6cf41f3e41dba9a74baf393.mp3",
+  "volume": 0.1778,
+  "fade_in_s": 1.04,
+  "fade_out_s": 0.96,
+  "covers": 1.0
+ },
+ "overlays": [
+  {
+   "path": "/Volumes/Media/Short VIdeo/Template copy/Logo_Update/VM_Xanh_Size 9 16.png",
+   "x": 0.0,
+   "y": 0.0,
+   "scale": 1.0,
+   "alpha": 1.0
+  }
+ ],
+ "end_card": {
+  "path": "/Volumes/Media/Short VIdeo/Template copy/VM_Xanh_LogoSlogan.png",
+  "duration_s": 1.8,
+  "scale": 0.6499999999999999,
+  "canvas_color": "#ffffffff"
+ },
+ "cut_sfx": {
+  "names": [
+   "Woosh"
+  ],
+  "count": 4,
+  "offset_s": -0.24,
+  "volume": 1.0
+ },
+ "transitions": {
+  "names": [
+   "Left",
+   "Pull in",
+   "Wave Left",
+   "Pull the screen left",
+   "Swoosh Left"
+  ],
+  "count": 6,
+  "duration_s": 0.48
+ },
+ "other_sfx": [
+  "C7192"
+ ]
+}

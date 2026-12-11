@@ -1,0 +1,36 @@
+{
+ "_note": "Values checked in CapCut 9.8 that the drafts on this Mac do not contain yet. Pattern = full regex on the field path; rule = 'any', a list of values, or {min, max}.",
+ "materials\\.shapes<shape>\\.fill_render_style\\.color\\.gradient\\..*": "any",
+ "materials\\.shapes<shape>\\.fill_render_style\\.color\\.render_type": [
+  "solid",
+  "gradient"
+ ],
+ "materials\\.shapes<shape>\\.(custom_points|custom_points_in|custom_points_out|shape_size|roundness)\\[\\]": "any",
+ "materials\\.shapes<shape>\\.(border_width|shadow_distance|shadow_angle|shadow_alpha|border_line_style)": {
+  "min": -360,
+  "max": 2000
+ },
+ "materials\\.shapes<shape>\\.shadow_ambiguity": [
+  0,
+  0.0
+ ],
+ "keyframe\\.sticker\\.KFTypeShapeSize[XY]": {
+  "min": 0,
+  "max": 20000
+ },
+ "materials\\.videos<(video|photo)>\\.crop\\.(upper|lower)_(left|right)_[xy]": {
+  "min": 0,
+  "max": 1
+ },
+ "materials\\.videos<(video|photo)>\\.video_algorithm\\.algorithms\\[\\]\\.type": [
+  "SmartComplementFrame"
+ ],
+ "materials\\.primary_color_wheels\\.(lift|gamma|gain|offset)\\.(red|green|blue)": {
+  "min": -1,
+  "max": 1
+ },
+ "materials\\.shapes<shape>\\.endpoint_(left|right)_style": [
+  0,
+  1
+ ]
+}

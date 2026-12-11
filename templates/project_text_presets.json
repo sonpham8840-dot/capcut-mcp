@@ -1,0 +1,983 @@
+[
+ {
+  "name": "project preset 7555815587344158013",
+  "source": "project",
+  "resource_id": "7555815587344158013",
+  "uses": 1777,
+  "last_project": "1120",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+     "id": ""
+    },
+    "size": 15,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.019607843831181526,
+        0.3137255012989044,
+        0.6627451181411743
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.07999999821186066,
+      "mode": 0,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "thickness_projection_distance": 0,
+      "diffuse": 0.02500000037252903,
+      "angle": -45,
+      "thickness_projection_enable": false,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 4.999999523162842,
+      "thickness_projection_angle": -45,
+      "alpha": 0.3554193079471588
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#0550a9",
+    "font_path": "/Users/SONPM/Library/Fonts/Gilmer Heavy.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 15.0,
+    "border_color": "#ffffff",
+    "border_width": 0.07999999821186066,
+    "border_alpha": 1.0,
+    "border_mode": 0,
+    "has_shadow": true,
+    "shadow_color": "#000000",
+    "shadow_alpha": 0.3554193079471588,
+    "shadow_smoothing": 0.45000000670552254,
+    "shadow_distance": 4.999999523162842,
+    "shadow_point": {
+     "x": 0.636396042376431,
+     "y": -0.6363960423764309
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7555815587344158013"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": 0.0,
+    "scale": 1.0,
+    "rotation": 0.0
+   },
+   "sample_text": "vietmap"
+  }
+ },
+ {
+  "name": "project preset 7507158028421041469",
+  "source": "project",
+  "resource_id": "7507158028421041469",
+  "uses": 559,
+  "last_project": "250808_TS3K_Intro-copy",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "id": ""
+    },
+    "size": 6,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        1,
+        1,
+        1
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.05975986272096634,
+      "mode": 0,
+      "content": {
+       "solid": {
+        "color": [
+         0.019607843831181526,
+         0.3137255012989044,
+         0.6627451181411743
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "thickness_projection_distance": 0,
+      "diffuse": 0.019942739978432655,
+      "angle": -45,
+      "thickness_projection_enable": false,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 2.813488721847534,
+      "thickness_projection_angle": -45,
+      "alpha": 0.5953500270843506
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#ffffff",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 6.0,
+    "border_color": "#0550a9",
+    "border_width": 0.05975986272096634,
+    "border_alpha": 1.0,
+    "border_mode": 0,
+    "has_shadow": true,
+    "shadow_color": "#ffffff",
+    "shadow_alpha": 0.5953500270843506,
+    "shadow_smoothing": 0.3589693196117878,
+    "shadow_distance": 2.813488721847534,
+    "shadow_point": {
+     "x": 0.35809865172184746,
+     "y": -0.3580986517218474
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.36999999999999994,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7507158028421041469"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": -0.6299001111995217,
+    "scale": 0.9221263917402046,
+    "rotation": 0.0
+   },
+   "sample_text": "A safer journey..."
+  }
+ },
+ {
+  "name": "project preset 7353523132616936722",
+  "source": "project",
+  "resource_id": "7353523132616936722",
+  "uses": 322,
+  "last_project": "170425_M2F95_CTKM",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "id": ""
+    },
+    "size": 23,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.0470588244497776,
+        0.3176470696926117,
+        0.615686297416687
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.10858441144227982,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ]
+   },
+   "material": {
+    "text_color": "#0c519d",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 23.0,
+    "border_color": "#ffffff",
+    "border_width": 0.10858441144227982,
+    "border_alpha": 1.0,
+    "has_shadow": false,
+    "shadow_color": "",
+    "shadow_alpha": 0.9,
+    "shadow_smoothing": 0.45,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "#ffffff",
+    "background_alpha": 1.0,
+    "background_style": 1,
+    "background_round_radius": 0.4021025273904382,
+    "background_width": 0.0,
+    "background_height": 0.0,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 15,
+    "text_preset_resource_id": "7353523132616936722"
+   },
+   "glow": null,
+   "transform": {
+    "x": -0.30508474576271183,
+    "y": -0.3633761320665774,
+    "scale": 0.6979319906280379,
+    "rotation": 0.0
+   },
+   "sample_text": "SƯỚNG MẮT"
+  }
+ },
+ {
+  "name": "project preset 7395409691745979656",
+  "source": "project",
+  "resource_id": "7395409691745979656",
+  "uses": 80,
+  "last_project": "Rayno_Toplydodanphim",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "id": ""
+    },
+    "size": 5,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.019607843831181526,
+        0.3137255012989044,
+        0.6627451181411743
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.07939091324806213,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "diffuse": 0.02500000037252903,
+      "angle": -45,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 4.999999523162842,
+      "alpha": 0.2579113841056824
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#0550a9",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 5.0,
+    "border_color": "#ffffff",
+    "border_width": 0.07939091324806213,
+    "border_alpha": 1.0,
+    "has_shadow": true,
+    "shadow_color": "#000000",
+    "shadow_alpha": 0.2579113841056824,
+    "shadow_smoothing": 0.45000001788139343,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.16999999999999998,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7395409691745979656"
+   },
+   "glow": null,
+   "transform": {
+    "x": -0.333810888252149,
+    "y": 0.44053709605766045,
+    "scale": 1.3510821422852564,
+    "rotation": 0.0
+   },
+   "sample_text": "Dán phim cách nhiệt\ncho xe??"
+  }
+ },
+ {
+  "name": "project preset 7540860372140444989",
+  "source": "project",
+  "resource_id": "7540860372140444989",
+  "uses": 50,
+  "last_project": "250912_CB55_Unbox",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "id": ""
+    },
+    "size": 5,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.87058824300766,
+        0.82745099067688,
+        0.4470588266849518
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.10088508576154709,
+      "content": {
+       "solid": {
+        "color": [
+         0.18039216101169586,
+         0.22745098173618317,
+         0.321568638086319
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#ded372",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 5.0,
+    "border_color": "#2e3a52",
+    "border_width": 0.10088508576154709,
+    "border_alpha": 1.0,
+    "has_shadow": false,
+    "shadow_color": "",
+    "shadow_alpha": 0.9,
+    "shadow_smoothing": 0.45,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": -0.05,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 15,
+    "text_preset_resource_id": "7540860372140444989"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": 0.6137743426616324,
+    "scale": 1.8837640001536011,
+    "rotation": 0.0
+   },
+   "sample_text": "Android Box Ô Tô"
+  }
+ },
+ {
+  "name": "project preset 7574735948399856914",
+  "source": "project",
+  "resource_id": "7574735948399856914",
+  "uses": 34,
+  "last_project": "Motrid_AndroidBox (1)",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "id": ""
+    },
+    "size": 12,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        1,
+        0.8901960849761963,
+        0.450980395078659
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.07999999821186066,
+      "mode": 0,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#ffe373",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 12.0,
+    "border_color": "#000000",
+    "border_width": 0.07999999821186066,
+    "border_alpha": 1.0,
+    "border_mode": 0,
+    "has_shadow": false,
+    "shadow_color": "",
+    "shadow_alpha": 0.9,
+    "shadow_smoothing": 0.45,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": -0.05,
+    "line_spacing": 0.57,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 15,
+    "text_preset_resource_id": "7574735948399856914"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": -0.5092181879768372,
+    "scale": 1.0,
+    "rotation": 0.0
+   },
+   "sample_text": "LAYOUT THÔNG MINH"
+  }
+ },
+ {
+  "name": "project preset 7574735901008383240",
+  "source": "project",
+  "resource_id": "7574735901008383240",
+  "uses": 10,
+  "last_project": "Motrid_AndroidBox (1)",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+     "id": ""
+    },
+    "size": 15,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        1,
+        0.8901960849761963,
+        0.450980395078659
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.07999999821186066,
+      "mode": 0,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "thickness_projection_distance": 0,
+      "diffuse": 0.02500000037252903,
+      "angle": -45,
+      "thickness_projection_enable": false,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 11.335564613342285,
+      "thickness_projection_angle": -45,
+      "alpha": 0.1984826624393463
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#ffe373",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/FZ ALBULA-BLACK 2.TTF",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 15.0,
+    "border_color": "#000000",
+    "border_width": 0.07999999821186066,
+    "border_alpha": 1.0,
+    "border_mode": 0,
+    "has_shadow": true,
+    "shadow_color": "#000000",
+    "shadow_alpha": 0.1984826624393463,
+    "shadow_smoothing": 0.45000000670552254,
+    "shadow_distance": 11.335564613342283,
+    "shadow_point": {
+     "x": 1.4427818292010672,
+     "y": -1.442781829201067
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7574735901008383240"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": 0.6604382649339668,
+    "scale": 1.0,
+    "rotation": 0.0
+   },
+   "sample_text": "+1 phước"
+  }
+ },
+ {
+  "name": "project preset 7507156394789850421",
+  "source": "project",
+  "resource_id": "7507156394789850421",
+  "uses": 10,
+  "last_project": "250522_Daily_TSC1",
+  "look": {
+   "style": {
+    "font": {
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+     "id": ""
+    },
+    "size": 13.946883201599121,
+    "fill": {
+     "content": {
+      "solid": {
+       "color": [
+        0.019607843831181526,
+        0.3137255012989044,
+        0.6627451181411743
+       ]
+      },
+      "render_type": "solid"
+     }
+    },
+    "strokes": [
+     {
+      "width": 0.09492799639701843,
+      "content": {
+       "solid": {
+        "color": [
+         1,
+         1,
+         1
+        ]
+       },
+       "render_type": "solid"
+      }
+     }
+    ],
+    "shadows": [
+     {
+      "diffuse": 0.02500000037252903,
+      "angle": -45,
+      "content": {
+       "solid": {
+        "color": [
+         0,
+         0,
+         0
+        ]
+       },
+       "render_type": "solid"
+      },
+      "distance": 4.999999523162842,
+      "alpha": 0.45649805665016174
+     }
+    ],
+    "useLetterColor": true
+   },
+   "material": {
+    "text_color": "#0550a9",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 13.946883378016086,
+    "border_color": "#ffffff",
+    "border_width": 0.09492799639701843,
+    "border_alpha": 1.0,
+    "has_shadow": true,
+    "shadow_color": "#000000",
+    "shadow_alpha": 0.45649805665016174,
+    "shadow_smoothing": 0.45000001788139343,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "background_fill": "",
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 47,
+    "text_preset_resource_id": "7507156394789850421"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": 0.7878175176987865,
+    "scale": 1.0,
+    "rotation": 0.0
+   },
+   "sample_text": "TINH TẾ"
+  }
+ },
+ {
+  "name": "project preset 7395790986506407175",
+  "source": "project",
+  "resource_id": "7395790986506407175",
+  "uses": 1,
+  "last_project": "KeuGoiDoiFilmCu",
+  "look": {
+   "style": {
+    "font": {
+     "id": "",
+     "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf"
+    },
+    "size": 15.0,
+    "fill": {
+     "alpha": 1.0,
+     "content": {
+      "render_type": "solid",
+      "solid": {
+       "alpha": 1.0,
+       "color": [
+        0.9607843160629272,
+        0.48627451062202454,
+        0.20392157137393951
+       ]
+      }
+     }
+    },
+    "strokes": [
+     {
+      "alpha": 1.0,
+      "content": {
+       "render_type": "solid",
+       "solid": {
+        "alpha": 1.0,
+        "color": [
+         1.0,
+         1.0,
+         1.0
+        ]
+       }
+      },
+      "width": 0.06943142414093018
+     }
+    ]
+   },
+   "material": {
+    "text_color": "#f57c34",
+    "font_path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts/Gilmer Bold.ttf",
+    "font_name": "",
+    "font_title": "none",
+    "font_id": "",
+    "font_resource_id": "",
+    "font_size": 15.0,
+    "border_color": "#ffffff",
+    "border_width": 0.06943142414093018,
+    "border_alpha": 1.0,
+    "has_shadow": false,
+    "shadow_color": "",
+    "shadow_alpha": 0.9,
+    "shadow_smoothing": 0.45,
+    "shadow_distance": 5.0,
+    "shadow_point": {
+     "x": 0.6363961030678928,
+     "y": -0.6363961030678927
+    },
+    "shadow_angle": -45.0,
+    "background_color": "",
+    "background_alpha": 1.0,
+    "background_style": 0,
+    "background_round_radius": 0.0,
+    "background_width": 0.14,
+    "background_height": 0.14,
+    "background_vertical_offset": 0.0,
+    "background_horizontal_offset": 0.0,
+    "alignment": 1,
+    "typesetting": 0,
+    "letter_spacing": 0.0,
+    "line_spacing": 0.02,
+    "line_max_width": 0.82,
+    "bold_width": 0.0,
+    "italic_degree": 0,
+    "underline": false,
+    "underline_width": 0.05,
+    "underline_offset": 0.22,
+    "global_alpha": 1.0,
+    "text_alpha": 1.0,
+    "check_flag": 15,
+    "text_preset_resource_id": "7395790986506407175"
+   },
+   "glow": null,
+   "transform": {
+    "x": 0.0,
+    "y": -0.3918897429101509,
+    "scale": 0.7150297767769466,
+    "rotation": 0.0
+   },
+   "sample_text": "Giải cứu kính sau\nRAYNO Chống nóng 300.000 giờ"
+  }
+ }
+]

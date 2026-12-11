@@ -1,0 +1,19 @@
+# runtime state (per machine)
+backups/
+locks/
+cache/
+__pycache__/
+.ruff_cache/
+.venv*/
+*.pyc
+.DS_Store
+
+# build outputs (install.sh builds them from helper/ and faces/)
+CapCutHelper.app/Contents/MacOS/
+bin/
+
+# old copies
+*.bak
+*.bak-*
+*.orig
+CapCutHelper.app/Contents/_CodeSignature/

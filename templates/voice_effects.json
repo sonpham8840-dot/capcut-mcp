@@ -1,0 +1,215 @@
+[
+ {
+  "name": "Echo",
+  "category": "Voice filters",
+  "uses": 15,
+  "material": {
+   "id": "D3F42525-A4B7-47D3-8704-7C5D672A8331",
+   "constant_material_id": "A2DF0080-99C8-4424-8A78-F838C317324C",
+   "type": "audio_effect",
+   "name": "Echo",
+   "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7021052523762946561/c37d02ae5853211ad84c13e6dca31b81",
+   "production_path": "",
+   "sub_type": 1,
+   "time_range": {
+    "start": 0,
+    "duration": 0
+   },
+   "speaker_id": "",
+   "resource_id": "7021052523762946561",
+   "third_resource_id": "7021052523762946561",
+   "source_platform": 1,
+   "category_id": "sound_effect",
+   "category_name": "Voice filters",
+   "audio_adjust_params": [
+    {
+     "value": 0.8,
+     "default_value": 0.8,
+     "parameterIndex": 0,
+     "portIndex": 0,
+     "name": "change_voice_param_quantity",
+     "min_value": 0.0,
+     "max_value": 1.0
+    },
+    {
+     "value": 0.762,
+     "default_value": 0.762,
+     "parameterIndex": 1,
+     "portIndex": 0,
+     "name": "change_voice_param_strength",
+     "min_value": 0.0,
+     "max_value": 1.0
+    }
+   ],
+   "is_vc_clone_tone": false,
+   "vc_type": "none",
+   "is_ugc": false
+  }
+ },
+ {
+  "name": "Phone Call",
+  "category": "voice-change",
+  "uses": 15,
+  "material": null
+ },
+ {
+  "name": "Super Bass",
+  "category": "Voice filters",
+  "uses": 11,
+  "material": {
+   "id": "F8700848-0DB7-4572-A76F-472561CBE06C",
+   "constant_material_id": "C4C018F1-0A82-4DAC-A5BD-182328DE340B",
+   "type": "audio_effect",
+   "name": "Super Bass",
+   "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/734335697/ff679909749a20f4008f6f0f9128257b",
+   "production_path": "",
+   "sub_type": 1,
+   "time_range": {
+    "start": 0,
+    "duration": 0
+   },
+   "speaker_id": "",
+   "resource_id": "7409940640198300161",
+   "third_resource_id": "",
+   "source_platform": 0,
+   "category_id": "sound_effect",
+   "category_name": "Voice filters",
+   "audio_adjust_params": [
+    {
+     "value": 1.0,
+     "default_value": 1.0,
+     "parameterIndex": 0,
+     "portIndex": 0,
+     "name": "strength",
+     "min_value": 0.0,
+     "max_value": 1.0
+    }
+   ],
+   "is_vc_clone_tone": false,
+   "vc_type": "none",
+   "is_ugc": false
+  }
+ },
+ {
+  "name": "Chipmunk",
+  "category": "Voice characters",
+  "uses": 9,
+  "material": null
+ },
+ {
+  "name": "Church",
+  "category": "Voice filters",
+  "uses": 5,
+  "material": null
+ },
+ {
+  "name": "Mic Echo",
+  "category": "Voice filters",
+  "uses": 4,
+  "material": {
+   "id": "FABF0071-D4F8-4B80-91D5-5CFAF1827B90",
+   "constant_material_id": "92E10DCD-0378-438A-A395-73AB6E30B6E8",
+   "type": "audio_effect",
+   "name": "Mic Echo",
+   "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7475625861073456439/0fc2f0f214a7809bb43e3fff2285070d",
+   "production_path": "",
+   "sub_type": 1,
+   "time_range": {
+    "start": 0,
+    "duration": 0
+   },
+   "speaker_id": "",
+   "resource_id": "7475625861073456439",
+   "third_resource_id": "0",
+   "source_platform": 1,
+   "category_id": "sound_effect",
+   "category_name": "Voice filters",
+   "audio_adjust_params": [
+    {
+     "value": 1.0,
+     "default_value": 1.0,
+     "parameterIndex": 0,
+     "portIndex": 0,
+     "name": "strength",
+     "min_value": 0.0,
+     "max_value": 1.0
+    }
+   ],
+   "is_vc_clone_tone": false,
+   "vc_type": "none",
+   "is_ugc": false
+  }
+ },
+ {
+  "name": "Deep",
+  "category": "Voice filters",
+  "uses": 4,
+  "material": null
+ },
+ {
+  "name": "Bass Boost",
+  "category": "Voice filters",
+  "uses": 4,
+  "material": null
+ },
+ {
+  "name": "Autotune",
+  "category": "Voice filters",
+  "uses": 2,
+  "material": null
+ },
+ {
+  "name": "Echoey",
+  "category": "Voice filters",
+  "uses": 2,
+  "material": null
+ },
+ {
+  "name": "Intercom",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Left Ear",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Trickster",
+  "category": "Voice characters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Mic Hog",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Tremble",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Music Enhancer",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "Pitch Up",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ },
+ {
+  "name": "High",
+  "category": "Voice filters",
+  "uses": 1,
+  "material": null
+ }
+]

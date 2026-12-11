@@ -1,0 +1,406 @@
+{
+ "source": "H50 EV - Long vid",
+ "version": "9.8.0",
+ "track": {
+  "id": "664E0020-B98D-49A2-9420-00F02EBA9239",
+  "type": "video",
+  "segments": [],
+  "flag": 0,
+  "attribute": 0,
+  "name": "Lời dẫn",
+  "is_default_name": false
+ },
+ "segment": {
+  "id": "201FC5E7-778B-46E2-84EC-A38EEDCD85B8",
+  "source_timerange": {
+   "start": 2040000,
+   "duration": 5760000
+  },
+  "target_timerange": {
+   "start": 0,
+   "duration": 5760000
+  },
+  "render_timerange": {
+   "start": 0,
+   "duration": 0
+  },
+  "desc": "",
+  "state": 0,
+  "speed": 1.0,
+  "is_loop": false,
+  "is_tone_modify": false,
+  "reverse": false,
+  "intensifies_audio": false,
+  "cartoon": false,
+  "volume": 0.92,
+  "last_nonzero_volume": 1.0,
+  "clip": {
+   "scale": {
+    "x": 1.0,
+    "y": 1.0
+   },
+   "rotation": 0.0,
+   "rotation3d": [],
+   "transform": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "flip": {
+    "vertical": false,
+    "horizontal": false
+   },
+   "alpha": 1.0
+  },
+  "uniform_scale": {
+   "on": true,
+   "value": 1.0
+  },
+  "material_id": "BAB3C086-0D14-454B-B66C-04F94B11E2EF",
+  "extra_material_refs": [
+   "F510395D-E2E6-475F-87C0-D573C1539141",
+   "C7920BDC-B881-4076-B942-8E06A4997644",
+   "C49A168F-3F48-4CB2-B606-5780F450D680",
+   "8B95F1F0-6D7C-4B1D-B971-2A7B27916529",
+   "B187494D-225E-4D00-9949-019F8D4B5B1D",
+   "6672294D-65EB-45E5-ADB8-CD5F878667F8",
+   "8B9B4D9B-0231-4373-9D7E-DC915093775C"
+  ],
+  "render_index": 0,
+  "keyframe_refs": [],
+  "enable_lut": true,
+  "enable_adjust": true,
+  "enable_hsl": true,
+  "visible": true,
+  "group_id": "",
+  "enable_color_curves": true,
+  "enable_hsl_curves": true,
+  "track_render_index": 0,
+  "hdr_settings": {
+   "mode": 1,
+   "intensity": 1.0,
+   "nits": 1000
+  },
+  "hdr_vivid_settings": null,
+  "enable_color_wheels": true,
+  "track_attribute": 0,
+  "is_placeholder": false,
+  "template_id": "",
+  "enable_smart_color_adjust": false,
+  "template_scene": "default",
+  "common_keyframes": [],
+  "caption_info": null,
+  "responsive_layout": {
+   "enable": false,
+   "target_follow": "",
+   "size_layout": 0,
+   "horizontal_pos_layout": 0,
+   "vertical_pos_layout": 0
+  },
+  "enable_color_match_adjust": false,
+  "enable_color_correct_adjust": false,
+  "enable_adjust_mask": true,
+  "raw_segment_id": "",
+  "lyric_keyframes": null,
+  "enable_video_mask": true,
+  "digital_human_template_group_id": "",
+  "color_correct_alg_result": "",
+  "source": "segmentsourcenormal",
+  "enable_mask_stroke": false,
+  "enable_mask_shadow": false,
+  "enable_color_adjust_pro": false,
+  "segment_color_tag": "",
+  "lumi_occlusion": null
+ },
+ "material_kind": "videos",
+ "material": {
+  "id": "BAB3C086-0D14-454B-B66C-04F94B11E2EF",
+  "unique_id": "685fee6eb13cf1608fd9173c591c07d5",
+  "type": "video",
+  "duration": 49440000,
+  "path": "/Volumes/Media/Short VIdeo/2026/T11/H50 EV - Long vid - Source da loc/01 - Mo dau/C7232.MP4",
+  "media_path": "",
+  "local_id": "",
+  "has_audio": true,
+  "reverse_path": "",
+  "intensifies_path": "",
+  "reverse_intensifies_path": "",
+  "intensifies_audio_path": "",
+  "cartoon_path": "",
+  "width": 3840,
+  "height": 2160,
+  "category_id": "",
+  "category_name": "local",
+  "material_id": "",
+  "material_name": "C7232.MP4",
+  "material_url": "",
+  "crop": {
+   "upper_left_x": 0.0,
+   "upper_left_y": 0.0,
+   "upper_right_x": 1.0,
+   "upper_right_y": 0.0,
+   "lower_left_x": 0.0,
+   "lower_left_y": 1.0,
+   "lower_right_x": 1.0,
+   "lower_right_y": 1.0
+  },
+  "crop_ratio": "free",
+  "audio_fade": null,
+  "crop_scale": 1.0,
+  "extra_type_option": 0,
+  "stable": {
+   "stable_level": 0,
+   "matrix_path": "",
+   "time_range": {
+    "start": 0,
+    "duration": 0
+   }
+  },
+  "matting": {
+   "flag": 0,
+   "path": "",
+   "interactiveTime": [],
+   "has_use_quick_brush": false,
+   "strokes": [],
+   "has_use_quick_eraser": false,
+   "expansion": 0,
+   "feather": 0,
+   "reverse": false,
+   "custom_matting_id": "",
+   "enable_matting_stroke": false,
+   "is_clould": false,
+   "mask_video_path": "",
+   "cloud_product_fps": 0.0,
+   "usage": ""
+  },
+  "source": 0,
+  "source_platform": 0,
+  "formula_id": "",
+  "check_flag": 62978047,
+  "video_algorithm": {
+   "algorithms": [],
+   "time_range": null,
+   "path": "",
+   "gameplay_configs": [],
+   "ai_in_painting_config": [],
+   "complement_frame_config": null,
+   "motion_blur_config": null,
+   "deflicker": null,
+   "noise_reduction": null,
+   "quality_enhance": null,
+   "super_resolution": null,
+   "ai_background_configs": [],
+   "smart_complement_frame": null,
+   "aigc_generate": null,
+   "aigc_generate_list": [],
+   "mouth_shape_driver": null,
+   "ai_expression_driven": null,
+   "ai_motion_driven": null,
+   "image_interpretation": null,
+   "story_video_modify_video_config": {
+    "task_id": "",
+    "is_overwrite_last_video": false,
+    "tracker_task_id": "",
+    "generate_id": "",
+    "generate_card_id": ""
+   },
+   "skip_algorithm_index": []
+  },
+  "is_unified_beauty_mode": false,
+  "is_set_beauty_mode": false,
+  "object_locked": null,
+  "smart_motion": null,
+  "multi_camera_info": null,
+  "freeze": null,
+  "picture_from": "none",
+  "picture_set_category_id": "",
+  "picture_set_category_name": "",
+  "team_id": "",
+  "local_material_id": "dc2d2256-9d7b-48a8-b0e3-ba9325aa8e23",
+  "origin_material_id": "",
+  "request_id": "",
+  "has_sound_separated": false,
+  "is_text_edit_overdub": false,
+  "is_ai_generate_content": false,
+  "is_video_copilot_aigc_content": false,
+  "aigc_type": "none",
+  "is_copyright": false,
+  "aigc_history_id": "",
+  "aigc_item_id": "",
+  "local_material_from": "",
+  "smart_match_info": null,
+  "beauty_face_preset_infos": [],
+  "beauty_body_preset_id": "",
+  "beauty_face_auto_preset": {
+   "preset_id": "",
+   "name": "",
+   "rate_map": "",
+   "scene": ""
+  },
+  "beauty_face_auto_preset_infos": [],
+  "beauty_body_auto_preset": null,
+  "live_photo_timestamp": -1,
+  "live_photo_cover_path": "",
+  "content_feature_info": null,
+  "corner_pin": null,
+  "surface_trackings": [],
+  "video_mask_stroke": {
+   "resource_id": "",
+   "path": "",
+   "type": "",
+   "color": "",
+   "size": 0.0,
+   "alpha": 0.0,
+   "distance": 0.0,
+   "texture": 0.0,
+   "horizontal_shift": 0.0,
+   "vertical_shift": 0.0
+  },
+  "video_mask_shadow": {
+   "resource_id": "",
+   "path": "",
+   "color": "",
+   "alpha": 0.0,
+   "blur": 0.0,
+   "distance": 0.0,
+   "angle": 0.0
+  },
+  "pre_applied_vip_materials": [],
+  "workflow_node_id": ""
+ },
+ "refs": [
+  {
+   "kind": "speeds",
+   "material": {
+    "id": "F510395D-E2E6-475F-87C0-D573C1539141",
+    "type": "speed",
+    "mode": 0,
+    "speed": 1.0,
+    "curve_speed": null
+   }
+  },
+  {
+   "kind": "placeholder_infos",
+   "material": {
+    "id": "C7920BDC-B881-4076-B942-8E06A4997644",
+    "type": "placeholder_info",
+    "meta_type": "none",
+    "res_path": "",
+    "res_text": "",
+    "error_path": "",
+    "error_text": ""
+   }
+  },
+  {
+   "kind": "effects",
+   "material": {
+    "id": "C49A168F-3F48-4CB2-B606-5780F450D680",
+    "effect_id": "7670101377590250773",
+    "resource_id": "7670101377590250773",
+    "third_resource_id": "",
+    "name": "C1_AFANDREW.cube",
+    "report_name": "",
+    "type": "lut",
+    "sub_type": "none",
+    "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut/C1_AFANDREW/C1_AFANDREW.cube;/Applications/CapCut.app/Contents/MacOS/../Resources/DefaultAdjustBundle/FC",
+    "value": 1.0,
+    "visible": true,
+    "item_effect_type": 0,
+    "category_id": "",
+    "category_name": "",
+    "category_key": "",
+    "sub_category_id": "",
+    "sub_category_name": "",
+    "platform": "all",
+    "apply_target_type": 0,
+    "source_platform": 1,
+    "version": "",
+    "adjust_params": [],
+    "time_range": null,
+    "formula_id": "",
+    "enable_skin_tone_correction": false,
+    "algorithm_artifact_path": "",
+    "intensity_key": "",
+    "face_adjust_params": [],
+    "exclusion_group": [],
+    "panel_id": "",
+    "bloom_params": null,
+    "request_id": "",
+    "color_match_info": {
+     "target_feature_path": "",
+     "source_feature_path": "",
+     "target_image_path": "",
+     "reference_id": "",
+     "reference_name": "",
+     "custom_reference_id": "",
+     "custom_target_image_path": "",
+     "custom_target_feature_path": ""
+    },
+    "multi_language_current": "",
+    "lumi_hub_path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7670101377590250773/056d1248ff11564bed5b99ac8f0d3ec4/lumi_hub_path",
+    "covering_relation_change": 0,
+    "beauty_face_auto_preset_id": "",
+    "beauty_body_auto_preset_id": "",
+    "beauty_face_auto_retouch_info": {
+     "face_id": [],
+     "beauty_face_auto_retouch_id": ""
+    },
+    "smart_color_mode": 0,
+    "is_from_intelligent_quality": false,
+    "transparent_params": "",
+    "is_aigc_filter": false,
+    "aigc_current_artifact_path": ""
+   }
+  },
+  {
+   "kind": "canvases",
+   "material": {
+    "id": "8B95F1F0-6D7C-4B1D-B971-2A7B27916529",
+    "type": "canvas_color",
+    "color": "",
+    "blur": 0.0,
+    "image": "",
+    "album_image": "",
+    "image_id": "",
+    "image_name": "",
+    "source_platform": 0,
+    "team_id": ""
+   }
+  },
+  {
+   "kind": "sound_channel_mappings",
+   "material": {
+    "id": "B187494D-225E-4D00-9949-019F8D4B5B1D",
+    "type": "none",
+    "audio_channel_mapping": 0,
+    "is_config_open": false
+   }
+  },
+  {
+   "kind": "material_colors",
+   "material": {
+    "id": "6672294D-65EB-45E5-ADB8-CD5F878667F8",
+    "is_color_clip": false,
+    "is_gradient": false,
+    "solid_color": "",
+    "gradient_colors": [],
+    "gradient_percents": [],
+    "gradient_angle": 90.0,
+    "width": 0.0,
+    "height": 0.0
+   }
+  },
+  {
+   "kind": "vocal_separations",
+   "material": {
+    "id": "8B9B4D9B-0231-4373-9D7E-DC915093775C",
+    "type": "vocal_separation",
+    "choice": 0,
+    "removed_sounds": [],
+    "time_range": null,
+    "production_path": "",
+    "final_algorithm": "",
+    "enter_from": ""
+   }
+  }
+ ]
+}

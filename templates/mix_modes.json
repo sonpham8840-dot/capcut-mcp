@@ -1,0 +1,109 @@
+{
+ "material": {
+  "adjust_params": [],
+  "algorithm_artifact_path": "",
+  "apply_target_type": 0,
+  "bloom_params": null,
+  "category_id": "",
+  "category_name": "",
+  "color_match_info": {
+   "source_feature_path": "",
+   "target_feature_path": "",
+   "target_image_path": ""
+  },
+  "effect_id": "871339",
+  "enable_skin_tone_correction": false,
+  "exclusion_group": [],
+  "face_adjust_params": [],
+  "formula_id": "",
+  "id": "C566E4AB-D0C5-42A8-A935-FE8C5D300810",
+  "intensity_key": "",
+  "lumi_hub_path": "",
+  "multi_language_current": "",
+  "name": "Screen",
+  "panel_id": "",
+  "path": "/Applications/CapCut.app/Contents/MacOS/../Resources/MixMode/d9c1d4ca7ab91df4f48d12b339f2da88",
+  "platform": "all",
+  "request_id": "",
+  "resource_id": "6758325170760323597",
+  "source_platform": 0,
+  "sub_type": "none",
+  "time_range": null,
+  "type": "mix_mode",
+  "value": 1.0,
+  "version": ""
+ },
+ "modes": [
+  {
+   "name": "Screen",
+   "name_id": "color_filter",
+   "effect_id": "871339",
+   "resource_id": "6758325170760323597",
+   "path": "d9c1d4ca7ab91df4f48d12b339f2da88"
+  },
+  {
+   "name": "Darken",
+   "name_id": "dark_en",
+   "effect_id": "871342",
+   "resource_id": "6758324839670354445",
+   "path": "420c92a2b480dc8e402d9269a5f83515"
+  },
+  {
+   "name": "Lighten",
+   "name_id": "bright_en",
+   "effect_id": "871341",
+   "resource_id": "6758324919789949453",
+   "path": "b0e90c43dc266a317b05b0cd3ca5bfba"
+  },
+  {
+   "name": "Overlay",
+   "name_id": "over_lay",
+   "effect_id": "871340",
+   "resource_id": "6758324989931295240",
+   "path": "e6a48579910dfe831ba53a6acc6737f9"
+  },
+  {
+   "name": "Hard light",
+   "name_id": "glare_pc",
+   "effect_id": "871338",
+   "resource_id": "6758325264670790152",
+   "path": "840ca85a1a33e6fc3ea78bbdb2db8f60"
+  },
+  {
+   "name": "Soft light",
+   "name_id": "soft_light",
+   "effect_id": "871337",
+   "resource_id": "6758325439212556814",
+   "path": "042aa15b71b1e17bca0bd928eec6fba7"
+  },
+  {
+   "name": "Linear burn",
+   "name_id": "linear_deepening",
+   "effect_id": "871336",
+   "resource_id": "6758325619253056013",
+   "path": "655f3590dd07ece41209fb312348ffe9"
+  },
+  {
+   "name": "Color burn",
+   "name_id": "darken_color",
+   "effect_id": "871335",
+   "resource_id": "6758325724848853518",
+   "path": "b76087cda4833f553cf09e82fb81c463"
+  },
+  {
+   "name": "Color dodge",
+   "name_id": "color_dodge",
+   "effect_id": "871334",
+   "resource_id": "6758325800031752712",
+   "path": "f979dd10def50fad3ffb77c7f0df3db7"
+  },
+  {
+   "name": "Multiply",
+   "name_id": "multiply_blend_mode",
+   "effect_id": "871333",
+   "resource_id": "6758325895519277582",
+   "path": "8001e07eefc5d8b69572b977ca14bef9"
+  }
+ ],
+ "note": "material from draft KeuGoiDanFilmDN (Screen); modes from CapCut.app Resources/MixMode/MixMode.json"
+}

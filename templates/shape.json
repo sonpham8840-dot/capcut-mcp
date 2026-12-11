@@ -1,0 +1,86 @@
+{
+ "id": "4B2AB52C-3009-421C-8F27-B118F9A729F5",
+ "type": "shape",
+ "shape_type": 5,
+ "roundness": [],
+ "custom_points": [
+  59.049278259277344,
+  248.2160491943359,
+  -80.56807708740234,
+  43.56391906738281,
+  95.60772705078124,
+  -248.21597290039065
+ ],
+ "shape_size": [
+  191.21546936035156,
+  496.4320068359375
+ ],
+ "global_alpha": 1.0,
+ "color": "",
+ "border_line_style": 0,
+ "border_width": 1.0,
+ "border_color": "#CCCCCC",
+ "shadow_color": "#000000",
+ "shadow_alpha": 0.5,
+ "shadow_distance": 10.0,
+ "shadow_angle": 45.0,
+ "check_flag": 33,
+ "name": "custom_polygon_item",
+ "combo_info": {
+  "text_templates": []
+ },
+ "shape_scale": [],
+ "custom_points_in": [
+  57.844425201416016,
+  41.08414077758789,
+  -61.506744384765625,
+  140.1334991455078,
+  -53.29181671142578,
+  56.57362365722656
+ ],
+ "custom_points_out": [
+  -57.844425201416016,
+  -41.08414077758789,
+  61.506744384765625,
+  -140.1334991455078,
+  53.29181671142578,
+  -56.57362365722656
+ ],
+ "border_alpha": 1.0,
+ "shadow_ambiguity": 0.0,
+ "endpoint_left_style": 0,
+ "endpoint_right_style": 0,
+ "line_style": 0,
+ "fill_render_style": {
+  "color": {
+   "solid": {
+    "color": "#000000",
+    "alpha": 1.0
+   },
+   "gradient": {
+    "color": [],
+    "alpha": [],
+    "percent": [],
+    "angle": 0.0,
+    "mode": "all",
+    "style": "linear"
+   },
+   "texture": {
+    "path": "",
+    "flip": [],
+    "scale": 1.0,
+    "alpha": 1.0,
+    "angle": 0.0,
+    "blend": "no",
+    "range": 0,
+    "fill": "tile",
+    "resource_id": "",
+    "effect_id": "",
+    "play_speed": 1.0
+   },
+   "render_type": "solid"
+  },
+  "alpha": 0.35
+ },
+ "constant_material_id": ""
+}

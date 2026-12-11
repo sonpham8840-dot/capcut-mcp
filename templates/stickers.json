@@ -1,0 +1,2183 @@
+[
+ {
+  "id": "9051A0FC-3D05-4D1B-9220-0700A6A6FD1A",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7462608473356815677/9c84e7c98dffada9e8b25d82f8455a2e",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/0cb6f032c3c8459da709db1099f51887~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1827795445&x-signature=EzLuFQw37KhmYfNS1oxq5NKKD4c%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/0cb6f032c3c8459da709db1099f51887~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1827795445&x-signature=EzLuFQw37KhmYfNS1oxq5NKKD4c%3D",
+  "sticker_id": "7462608473356815677",
+  "resource_id": "7462608473356815677",
+  "name": "Effect-EN-Sleep",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20261203005716172018001038857BD58",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "52B6EF18-E1B7-4036-B388-8D9982DAA2B2",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7522125039152500021/c3531ddc9c6e8303519321ee114cdd74",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/5ba9370b82a641eb94c451b014e2df32~tplv-j6daoa426t-resize:200:200.png?x-expires=1827740937&x-signature=9%2FgQlZ4F6VTHoPwEwzRNApTLk%2BU%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/5ba9370b82a641eb94c451b014e2df32~tplv-j6daoa426t-resize:200:200.png?x-expires=1827740937&x-signature=9%2FgQlZ4F6VTHoPwEwzRNApTLk%2BU%3D",
+  "sticker_id": "7522125039152500021",
+  "resource_id": "7522125039152500021",
+  "name": "Call-outs EN - Line circle",
+  "category_id": "123456",
+  "category_name": "heycan_search_sticker",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20261202094855172018004251305D048",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "3A678C57-9A22-4AFC-A1D8-566AABC249B1",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7614833225139113234/f1fcd9720d204e33f16a309f318a0295",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/9bdec8425e5947e4bdbad6108daa966c~tplv-fhsjxsyzit-resize:0:0.awebp?x-expires=1826598242&x-signature=IPo2Y8zz%2FcR%2FWs3j6QNU13Guypw%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/9bdec8425e5947e4bdbad6108daa966c~tplv-fhsjxsyzit-resize:0:0.awebp?x-expires=1826598242&x-signature=IPo2Y8zz%2FcR%2FWs3j6QNU13Guypw%3D",
+  "sticker_id": "7614833225139113234",
+  "resource_id": "7614833225139113234",
+  "name": "Sparkles EN White Simple Minimalist",
+  "category_id": "1241",
+  "category_name": "Decor",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "80AF8840-A67F-4768-AF30-BD8084FB5D22",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7359163330562362642/744ad2022f20b894cc36c3d13dc080f2",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/eb036c2e6319490da8d5fa50a207b209~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1826080630&x-signature=FJ2t3hVoZMttjvbMkLCexXWOBIk%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/eb036c2e6319490da8d5fa50a207b209~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1826080630&x-signature=FJ2t3hVoZMttjvbMkLCexXWOBIk%3D",
+  "sticker_id": "7359163330562362642",
+  "resource_id": "7359163330562362642",
+  "name": "Wrong/Yes EN - X Red Circle",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202611130437101720180011183435FE4",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "F365F2DE-8FD8-4E09-9228-BADA85443E68",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7569764911010860293/d2ecb5e6e4fd958db4c468b586f0f7d5",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/8d8e736f94db44b68ce4aff5dffa117e~tplv-j6daoa426t-resize:200:200.png?x-expires=1826087247&x-signature=z%2Buwv2nrC8FJrjaglFq0EyM7ayM%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/8d8e736f94db44b68ce4aff5dffa117e~tplv-j6daoa426t-resize:200:200.png?x-expires=1826087247&x-signature=z%2Buwv2nrC8FJrjaglFq0EyM7ayM%3D",
+  "sticker_id": "7569764911010860293",
+  "resource_id": "7569764911010860293",
+  "name": "Arrow",
+  "category_id": "123456",
+  "category_name": "heycan_search_sticker",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "2026111306271617201800901398400FD",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "C7AFE7BA-E465-4291-A7D2-D8C9FEDAD252",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7460762864387689789/5853f4d161e4a6fa848af327d85a7ae7",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/32abaec002ce488ba28df944cf2b1795~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1826081756&x-signature=OM%2FjyGu7pJ4WLj6W2nX5cgXsBZM%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/32abaec002ce488ba28df944cf2b1795~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1826081756&x-signature=OM%2FjyGu7pJ4WLj6W2nX5cgXsBZM%3D",
+  "sticker_id": "7460762864387689789",
+  "resource_id": "7460762864387689789",
+  "name": "Yes or No EN Wrong X Mark Red Icon",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202611130437101720180011183435FE4",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "02C7AE45-C9A0-49EE-B44E-A4D2B6FB5C1D",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7109117668153625882/7e0c9fad3491c09cca7c880eae6bd2af",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/ececed5136bb4252bcfbf7577e1ca160~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1826002637&x-signature=vC0I24umfX0Z6xuYIJrgQVJqeo4%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/ececed5136bb4252bcfbf7577e1ca160~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1826002637&x-signature=vC0I24umfX0Z6xuYIJrgQVJqeo4%3D",
+  "sticker_id": "7109117668153625882",
+  "resource_id": "7109117668153625882",
+  "name": "促销道具-日历",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202611120657021720180001398346802",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "10506A86-5243-4525-8D19-D8DD984B673B",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7340094532698017031/b947cc60160656a7e8887b114ac3d04b",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/6b037d15f6284b5594b506ca58accee2~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1762502527&x-signature=OctvG9vmUQMJqbU5hNvqUDaMPCs%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/6b037d15f6284b5594b506ca58accee2~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1762502527&x-signature=OctvG9vmUQMJqbU5hNvqUDaMPCs%3D",
+  "sticker_id": "7340094532698017031",
+  "resource_id": "7340094532698017031",
+  "name": "Social Media - Blue Phone Chat Bubble St",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20241107073107010191235009724A17E",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "95F83E36-36D9-4813-A18E-F762F1FDD7B8",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7546175162106891573/6dc63eed2c1dea171e92f496e812bbdd",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/7c6d969798dd47778fcfcabc6999edff~tplv-j6daoa426t-resize:200:200.png?x-expires=1825487538&x-signature=q5zoHVptCBmXveflwT42DRymMKY%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/7c6d969798dd47778fcfcabc6999edff~tplv-j6daoa426t-resize:200:200.png?x-expires=1825487538&x-signature=q5zoHVptCBmXveflwT42DRymMKY%3D",
+  "sticker_id": "7546175162106891573",
+  "resource_id": "7546175162106891573",
+  "name": "Money Rolling In EN Dollar Highlight ",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202611060752021720180030747577B96",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "39629998-AC0F-444F-B6D6-B14AF8FF677C",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7233770811994279174/1e562732fbd25c452cf1a90b9b4bfdf9",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/8f171ac347db465881c063c382ea795b~tplv-fhsjxsyzit-image.image?x-expires=1825488271&x-signature=ksqnYcwR3icUc%2BGH3%2BUyCvpKtL8%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/8f171ac347db465881c063c382ea795b~tplv-fhsjxsyzit-image.image?x-expires=1825488271&x-signature=ksqnYcwR3icUc%2BGH3%2BUyCvpKtL8%3D",
+  "sticker_id": "7233770811994279174",
+  "resource_id": "7233770811994279174",
+  "name": "2527",
+  "category_id": "100000",
+  "category_name": "default",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "2B7E104C-BC05-4AD1-B69D-080C041F3A8F",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7669964027858144533/49936ab99007dfd828942c775f8c42bd",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/d5a4075ec73d4edfa7ad23670ea676a0~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1824175685&x-signature=pmH%2FB%2Fi8mVDiCwBxnIbddPduQCg%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/d5a4075ec73d4edfa7ad23670ea676a0~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1824175685&x-signature=pmH%2FB%2Fi8mVDiCwBxnIbddPduQCg%3D",
+  "sticker_id": "7669964027858144533",
+  "resource_id": "7669964027858144533",
+  "name": "Static CCTV Camera EN Stickers",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202610220328011720180041862581697",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "84578AFE-84D4-49FC-A847-9B565800892E",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7559488119683206461/617ae8461b0b7bd9f42ab9cc690d2b7d",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/bd0df1444ceb4760807b730e0062b9d6~tplv-j6daoa426t-resize:200:200.png?x-expires=1824099878&x-signature=IVr%2FHTyYJIv6b7Um78CBHdoKVnA%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/bd0df1444ceb4760807b730e0062b9d6~tplv-j6daoa426t-resize:200:200.png?x-expires=1824099878&x-signature=IVr%2FHTyYJIv6b7Um78CBHdoKVnA%3D",
+  "sticker_id": "7559488119683206461",
+  "resource_id": "7559488119683206461",
+  "name": "Social Media EN Question Marks Icon",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20261021062435172018005004363DE2B",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "06FFE583-36AC-4EBD-A3EF-2B4AD8F1D732",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7431091551054400784/f870007e7f5a24768dc5be324e7d1590",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/9c0a7ee5ef764810bed38d0daf800b88~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823668618&x-signature=73iKVt1OjRxOrRH5LjoMjwGJGUU%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/9c0a7ee5ef764810bed38d0daf800b88~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823668618&x-signature=73iKVt1OjRxOrRH5LjoMjwGJGUU%3D",
+  "sticker_id": "7431091551054400784",
+  "resource_id": "7431091551054400784",
+  "name": "美食 饮料蒸汽 热气",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202610160636521720180011526022981",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "0289F62B-A00D-4447-919A-12EADB83ED42",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7654391019852598529/7563151225180741c6fe8943d323f986",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/b68593ee0c494584b3b1e22ea9ed309f~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823668627&x-signature=z5L5DfIjBO7CvZgFS3SC8wYowjs%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/b68593ee0c494584b3b1e22ea9ed309f~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823668627&x-signature=z5L5DfIjBO7CvZgFS3SC8wYowjs%3D",
+  "sticker_id": "7654391019852598529",
+  "resource_id": "7654391019852598529",
+  "name": "Hot Steam EN",
+  "category_id": "123456",
+  "category_name": "heycan_search_sticker",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202610160636521720180011526022981",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "B484569E-A1D5-4072-9AD6-E7D623C35405",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7547828597868825909/48b657da2ed3a7fdaec3f97702378cac",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/4fe2211753f14711879ed613b0392adc~tplv-j6daoa426t-resize:200:200.png?x-expires=1823328502&x-signature=9SMfxGKIE6GS6ijSiQZfwD1GFMQ%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/4fe2211753f14711879ed613b0392adc~tplv-j6daoa426t-resize:200:200.png?x-expires=1823328502&x-signature=9SMfxGKIE6GS6ijSiQZfwD1GFMQ%3D",
+  "sticker_id": "7547828597868825909",
+  "resource_id": "7547828597868825909",
+  "name": "Question Mark Handwritting Doodle EN",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202610120808121720180011486286A97",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "EA5F4EC3-D0E4-46DC-BDC9-FDD437175A49",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7233770810731728133/4dce7aac1836a16a8129ffc21ea8d36b",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/ae3d91735d84425a8aa34a814bdbcfad~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1822990254&x-signature=3svWbWbsVRz5%2BUVrbZOGZi42EJ0%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/ae3d91735d84425a8aa34a814bdbcfad~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1822990254&x-signature=3svWbWbsVRz5%2BUVrbZOGZi42EJ0%3D",
+  "sticker_id": "7233770810731728133",
+  "resource_id": "7233770810731728133",
+  "name": "2525",
+  "category_id": "100000",
+  "category_name": "Favorites",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "62465B01-C6B4-45A6-9C57-C7C461DDE511",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7532334554439257405/796eab69ab67b3a19ef7ff8987c4f6c2",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/a806f10db4d54c85812d7e047a669c02~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823327452&x-signature=jLmcW0%2FrtgHzxhoZ%2FPRKvZDJxns%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/a806f10db4d54c85812d7e047a669c02~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1823327452&x-signature=jLmcW0%2FrtgHzxhoZ%2FPRKvZDJxns%3D",
+  "sticker_id": "7532334554439257405",
+  "resource_id": "7532334554439257405",
+  "name": "bubble chat",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202610120750431720180051656580B21",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "69D74EF3-952E-4CC6-865E-1A4B8EC69086",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7539559042033683765/49d0815d030cc220629e3b4b40ae5a4c",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/0ae75d764da5480281a2e2c80df56956~tplv-j6daoa426t-resize:200:200.png?x-expires=1822990593&x-signature=VhjaQLlKJyC8XgBE7eYZm2bS55s%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/0ae75d764da5480281a2e2c80df56956~tplv-j6daoa426t-resize:200:200.png?x-expires=1822990593&x-signature=VhjaQLlKJyC8XgBE7eYZm2bS55s%3D",
+  "sticker_id": "7539559042033683765",
+  "resource_id": "7539559042033683765",
+  "name": "Icon UI Padlock Interface EN",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "2026100810162617201800008423834B0",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "D4C496CF-DCAD-4891-A245-EDC30183D39F",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7233739608444488965/bb06b4e0621aad6a01153bf4e0e5a8fa",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/256c6c800c2a44a98297c89eaab70566~tplv-fhsjxsyzit-image.image?x-expires=1822979585&x-signature=%2BptjolwPKthP25cgSUX1TgY73Fg%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/256c6c800c2a44a98297c89eaab70566~tplv-fhsjxsyzit-image.image?x-expires=1822979585&x-signature=%2BptjolwPKthP25cgSUX1TgY73Fg%3D",
+  "sticker_id": "7233739608444488965",
+  "resource_id": "7233739608444488965",
+  "name": "1448",
+  "category_id": "100000",
+  "category_name": "Favorites",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20261007160858A8AA3F33F6A070488499",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "9DED3BCC-ED8D-43EF-BB82-8639A5EA6AB3",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7581079736718331189/35a59f274e63de67505dae8c20ef46f8",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/4e28b22dd02e434baef65a9708513ef7~tplv-j6daoa426t-resize:200:200.png?x-expires=1822380521&x-signature=71I2wJDrHeI%2BJfgrgNl0JEtkAqE%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/4e28b22dd02e434baef65a9708513ef7~tplv-j6daoa426t-resize:200:200.png?x-expires=1822380521&x-signature=71I2wJDrHeI%2BJfgrgNl0JEtkAqE%3D",
+  "sticker_id": "7581079736718331189",
+  "resource_id": "7581079736718331189",
+  "name": "EN-IOS UI EN Airplane Icon",
+  "category_id": "123456",
+  "category_name": "heycan_search_sticker",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "2026100108482517201800008719081AF",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "3E769492-6516-419A-906F-AE4D6EB5DD3D",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7456994034389650749/5dbad3533d7eb5889c5d71c017083978",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/76f8867c7c95408cbed085b69e38e2cc~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1821834427&x-signature=amtU284Ym3eTGamxJ2zE8Pj1XTM%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/76f8867c7c95408cbed085b69e38e2cc~tplv-fhsjxsyzit-resize:200:200.png?x-expires=1821834427&x-signature=amtU284Ym3eTGamxJ2zE8Pj1XTM%3D",
+  "sticker_id": "7456994034389650749",
+  "resource_id": "7456994034389650749",
+  "name": "Yes/No EN Brush Check Circle",
+  "category_id": "123456",
+  "category_name": "Stickers",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "20260925010700172018004150979E911",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "273D417C-44E5-46AA-96A6-A36E93E99472",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Cache/artistEffect/7525991996624768317/55c17c73ddb5a9bc3ed795fa99d98c40",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/32cb10ec14054bf791512de1125d2658~tplv-j6daoa426t-resize:200:200.png?x-expires=1807929551&x-signature=6XHBAWuqhgr3gdwHlg2hsFE80u4%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/32cb10ec14054bf791512de1125d2658~tplv-j6daoa426t-resize:200:200.png?x-expires=1807929551&x-signature=6XHBAWuqhgr3gdwHlg2hsFE80u4%3D",
+  "sticker_id": "7525991996624768317",
+  "resource_id": "7525991996624768317",
+  "name": "Arrow Highlight EN White Down Arrow",
+  "category_id": "1212",
+  "category_name": "Trending",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202604161647302B72275A6AA77FD627C0",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "67DC4472-0A95-4140-A8AA-642D7D0C5591",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Cache/artistEffect/7474778985684159797/e267803f68511472da14121c1e5ed589",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/54aa3128e1a24b8b98cfd5a223ce1f84~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1806732317&x-signature=YS%2BBbz1wdZu6ipgUFvR11Fo4Npk%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/54aa3128e1a24b8b98cfd5a223ce1f84~tplv-fhsjxsyzit-resize:0:0.webp?x-expires=1806732317&x-signature=YS%2BBbz1wdZu6ipgUFvR11Fo4Npk%3D",
+  "sticker_id": "7474778985684159797",
+  "resource_id": "7474778985684159797",
+  "name": "Highlight EN Three Lines White",
+  "category_id": "1212",
+  "category_name": "Trending",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "202602230945379F043356E21DDB57783E",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": ""
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ {
+  "id": "F365F2DE-8FD8-4E09-9228-BADA85443E68",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7599477172557843730/71a4427d6e11cd51634d829625e56ea9",
+  "icon_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/90726e7a63a240d2bd280f0450c5b1bc~tplv-fhsjxsyzit-resize:0:0.awebp?x-expires=1826099829&x-signature=WeahIfRxtKIoe3UkS4f%2B%2BS1Z93U%3D",
+  "preview_cover_url": "https://p16-heycan-image-sign-sg.ibyteimg.com/tos-alisg-i-fhsjxsyzit-sg/90726e7a63a240d2bd280f0450c5b1bc~tplv-fhsjxsyzit-resize:0:0.awebp?x-expires=1826099829&x-signature=WeahIfRxtKIoe3UkS4f%2B%2BS1Z93U%3D",
+  "sticker_id": "7599477172557843730",
+  "resource_id": "7599477172557843730",
+  "name": "Emoji EN - Emoji Meme",
+  "category_id": "1216",
+  "category_name": "Emoji",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ }
+]

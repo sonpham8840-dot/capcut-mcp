@@ -1,0 +1,223 @@
+{
+ "source": "H50_Tinhnang",
+ "version": "9.8.0-beta7",
+ "track": {
+  "id": "1F6CEFC8-130F-4160-900F-8A0B1414FFE4",
+  "type": "sticker",
+  "segments": [],
+  "flag": 0,
+  "attribute": 0,
+  "name": "",
+  "is_default_name": true
+ },
+ "segment": {
+  "id": "1AB83D9C-5E83-4A1D-9575-256E6CAFC5EF",
+  "source_timerange": null,
+  "target_timerange": {
+   "start": 25840000,
+   "duration": 4040000
+  },
+  "render_timerange": {
+   "start": 0,
+   "duration": 0
+  },
+  "desc": "",
+  "state": 0,
+  "speed": 1.0,
+  "is_loop": false,
+  "is_tone_modify": false,
+  "reverse": false,
+  "intensifies_audio": false,
+  "cartoon": false,
+  "volume": 1.0,
+  "last_nonzero_volume": 1.0,
+  "clip": {
+   "scale": {
+    "x": 0.5133624205950587,
+    "y": 0.5133624205950587
+   },
+   "rotation": 6.734527088539903,
+   "rotation3d": [],
+   "transform": {
+    "x": 0.2100719424460431,
+    "y": 0.3818770226537217
+   },
+   "flip": {
+    "vertical": false,
+    "horizontal": false
+   },
+   "alpha": 1.0
+  },
+  "uniform_scale": {
+   "on": true,
+   "value": 1.0
+  },
+  "material_id": "F365F2DE-8FD8-4E09-9228-BADA85443E68",
+  "extra_material_refs": [
+   "FD81D645-8152-4F25-A5EB-0A247FCD24BA"
+  ],
+  "render_index": 14010,
+  "keyframe_refs": [],
+  "enable_lut": false,
+  "enable_adjust": false,
+  "enable_hsl": false,
+  "visible": true,
+  "group_id": "",
+  "enable_color_curves": true,
+  "enable_hsl_curves": true,
+  "track_render_index": 4,
+  "hdr_settings": null,
+  "hdr_vivid_settings": null,
+  "enable_color_wheels": true,
+  "track_attribute": 0,
+  "is_placeholder": false,
+  "template_id": "",
+  "enable_smart_color_adjust": false,
+  "template_scene": "default",
+  "common_keyframes": [],
+  "caption_info": null,
+  "responsive_layout": {
+   "enable": false,
+   "target_follow": "",
+   "size_layout": 0,
+   "horizontal_pos_layout": 0,
+   "vertical_pos_layout": 0
+  },
+  "enable_color_match_adjust": false,
+  "enable_color_correct_adjust": false,
+  "enable_adjust_mask": false,
+  "raw_segment_id": "",
+  "lyric_keyframes": null,
+  "enable_video_mask": true,
+  "digital_human_template_group_id": "",
+  "color_correct_alg_result": "",
+  "source": "segmentsourcenormal",
+  "enable_mask_stroke": false,
+  "enable_mask_shadow": false,
+  "enable_color_adjust_pro": false,
+  "segment_color_tag": "",
+  "lumi_occlusion": null
+ },
+ "material_kind": "stickers",
+ "material": {
+  "id": "F365F2DE-8FD8-4E09-9228-BADA85443E68",
+  "unique_id": "",
+  "type": "sticker",
+  "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/artistEffect/7569764911010860293/d2ecb5e6e4fd958db4c468b586f0f7d5",
+  "icon_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/8d8e736f94db44b68ce4aff5dffa117e~tplv-j6daoa426t-resize:200:200.png?x-expires=1826087247&x-signature=z%2Buwv2nrC8FJrjaglFq0EyM7ayM%3D",
+  "preview_cover_url": "https://p16-heycan-img-sign-sg.ibyteimg.com/tos-alisg-i-j6daoa426t-sg/8d8e736f94db44b68ce4aff5dffa117e~tplv-j6daoa426t-resize:200:200.png?x-expires=1826087247&x-signature=z%2Buwv2nrC8FJrjaglFq0EyM7ayM%3D",
+  "sticker_id": "7569764911010860293",
+  "resource_id": "7569764911010860293",
+  "name": "Arrow",
+  "category_id": "123456",
+  "category_name": "heycan_search_sticker",
+  "platform": "all",
+  "unicode": "",
+  "source_platform": 1,
+  "formula_id": "",
+  "check_flag": 1,
+  "team_id": "",
+  "request_id": "2026111306271617201800901398400FD",
+  "combo_info": {
+   "text_templates": []
+  },
+  "sub_type": 0,
+  "radius": {
+   "top_left": 0.0,
+   "top_right": 0.0,
+   "bottom_left": 0.0,
+   "bottom_right": 0.0
+  },
+  "global_alpha": 1.0,
+  "background_color": "",
+  "background_alpha": 1.0,
+  "border_line_style": 0,
+  "border_width": 0.0,
+  "border_color": "",
+  "has_shadow": false,
+  "shadow_color": "",
+  "shadow_alpha": 0.8,
+  "shadow_smoothing": 0.0,
+  "shadow_distance": 0.0,
+  "shadow_point": {
+   "x": 0.0,
+   "y": 0.0
+  },
+  "shadow_angle": 0.0,
+  "shape_param": {
+   "shape_type": 0,
+   "roundness": [],
+   "custom_points": [],
+   "shape_size": []
+  },
+  "original_size": [],
+  "update_params": "",
+  "aigc_type": "none",
+  "sequence_type": false,
+  "cycle_setting": true,
+  "shape_fill_render_style": {
+   "color": {
+    "solid": {
+     "color": "#FFFFFF",
+     "alpha": 1.0
+    },
+    "gradient": {
+     "color": [],
+     "alpha": [],
+     "percent": [],
+     "angle": 90.0,
+     "mode": "all",
+     "style": "linear"
+    },
+    "texture": {
+     "path": "",
+     "flip": [],
+     "scale": 1.0,
+     "alpha": 1.0,
+     "angle": 90.0,
+     "blend": "no",
+     "range": 4,
+     "fill": "tile",
+     "resource_id": "",
+     "effect_id": "",
+     "play_speed": 1.0
+    },
+    "render_type": "solid"
+   },
+   "alpha": 1.0
+  },
+  "shape_fill_use_flower_color": false,
+  "multi_language_current": "none",
+  "corner_pin": null
+ },
+ "refs": [
+  {
+   "kind": "material_animations",
+   "material": {
+    "id": "FD81D645-8152-4F25-A5EB-0A247FCD24BA",
+    "type": "sticker_animation",
+    "animations": [
+     {
+      "id": "",
+      "type": "in",
+      "start": 0,
+      "duration": 500000,
+      "path": "/Users/SONPM/Movies/CapCut/User Data/Cache/effect/7597339739775077633/3253779abf69fb09bb3c56fddcd3a4cc",
+      "platform": "all",
+      "resource_id": "7597339739775077633",
+      "third_resource_id": "0",
+      "source_platform": 1,
+      "name": "Anticlockwise Washer",
+      "category_id": "",
+      "category_name": "",
+      "panel": "",
+      "material_type": "sticker",
+      "anim_adjust_params": null,
+      "request_id": "20261113104811F586D9445D5B4180A735"
+     }
+    ],
+    "multi_language_current": "none"
+   }
+  }
+ ]
+}
