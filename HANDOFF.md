@@ -7,6 +7,9 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - **138 tool**, đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
 - Không có việc nào đang làm dở. CapCut đang đóng; không còn draft test `zz_*` nào (đã chuyển vào Thùng rác).
 
+## Git / GitHub
+- Repo private `sonpham8840-dot/capcut-mcp` (nhánh `main`, push bằng `gh` HTTPS). Commit dùng email noreply của GitHub (cấu hình riêng trong repo). `.gitignore` bỏ backups / cache / locks / venv / binary đã build. Sửa xong thì commit + push.
+
 ## Các file
 | File | Vai trò |
 |---|---|
