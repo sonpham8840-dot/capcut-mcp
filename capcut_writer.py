@@ -219,20 +219,18 @@ def _track_brush(draft_folder: Path, folder_id: str, seg: dict[str, Any], video:
     fps = _fps(video["path"])
     start, end = _src_range(seg)
     out = draft_folder / "adjust_mask" / folder_id
-    r = subprocess.run([str(TRACKER_PY), str(HERE / "tracker.py"), "--video", video["path"],
-                        "--start-us", str(start), "--end-us", str(end), "--fps", str(fps),
-                        "--width", str(W), "--height", str(H), "--out", str(out),
-                        "--prompt-json", json.dumps(prompt)], capture_output=True, text=True)
-    if r.returncode != 0:
+    import capcut_sam as sam
+    try:
+        res = sam.run(TRACKER_PY, HERE / "tracker.py", video=video["path"], start_us=start, end_us=end,
+                      fps=fps, width=W, height=H, out=str(out), prompt=prompt)
+    except sam.SamError as exc:
         shutil.rmtree(out, ignore_errors=True)
-        tail = [ln for ln in r.stderr.strip().splitlines() if ln.strip()][-3:]
-        raise WriteError("Object tracking failed: " + " | ".join(tail)[:400])
-    res = json.loads(r.stdout.strip().splitlines()[-1])
+        raise WriteError(f"Object tracking failed: {exc}") from exc
     (out / "data.json").write_text(json.dumps({"baseline": None, "data": res["data"]}), encoding="utf-8")
     (out / "desc.json").write_text(json.dumps({"baselinePts": [], "endTime": end, "resType": 2, "startTime": start}),
                                    encoding="utf-8")
     return {"brush_frames": res["frames"], "brush_size": f"{W}x{H}", "tracked": True,
-            "frames_without_object": res["empty_frames"], "device": res["device"]}
+            "frames_without_object": res["empty_frames"], "device": res["device"], "timings": res["timings"]}
 
 
 CUSTOM_CURVE_ID = "6768730851543880206"  # id CapCut gives every hand-made ("Custom") curve

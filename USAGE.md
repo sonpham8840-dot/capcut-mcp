@@ -824,3 +824,30 @@ Khi timeline hoặc kho Media không đọc được, `capcut_find_source` tìm 
 ### Gom source về một thư mục
 
 Gọi `capcut_collect_source(draft, root_folder="/Volumes/Media/Ten du an/source", dry_run=true)` để xem danh sách sao chép. Bỏ `dry_run` sau khi đóng project trong CapCut. Tool sao chép source video, ảnh và âm thanh từ các thư mục bên ngoài, sau đó cập nhật các tab timeline và kho Media sang bản trong root. Hai file trùng tên nhưng khác dữ liệu được giữ bằng tên riêng. Chạy lại sau khi kéo thêm source vào CapCut. Dữ liệu timeline và kho Media trước khi sửa được lưu ở đường dẫn `backup` trong kết quả. Nếu file gốc đã mất, relink trước hoặc truyền `allow_missing=true` để gom những file còn đọc được.
+
+### Nhớ thư mục source và chuyển project giữa máy
+
+- `capcut_set_source_root(draft, root_folder="/Volumes/Media/Ten du an/source", auto_collect=true)` lưu thư mục riêng cho draft. Sau đó `capcut_collect_source(draft)` dùng thư mục đã lưu. Bỏ `root_folder` trong lệnh cài đặt để xem cấu hình hoặc dùng `clear=true` để xoá.
+- `capcut_export` và `capcut_export_parts` trả `source_preflight` khi project có thư mục source. Kết quả liệt kê file ngoài thư mục và file bị thiếu. Khi đã bật `auto_collect`, CapCut đã đóng project đích và đủ source, bước này gom file trước khi render. Nếu draft đích đang mở thì chỉ báo. `dry_run=true` chỉ xem kế hoạch. Với `capcut_export`, có thể bỏ bước này bằng `check_sources=false`.
+- `capcut_package_project(draft, destination="/Volumes/Media/BanGiao/Ten du an")` đóng gói draft đã đóng, các tab và bản sao source. Chuyển cả thư mục bàn giao sang máy nhận, rồi gọi `capcut_import_package(package="/Volumes/Media/BanGiao/Ten du an", name="Ten du an - nhan")` khi CapCut đã thoát. Lệnh nhập tạo project mới và cập nhật đường dẫn media theo máy nhận. Gói có danh sách source và tài nguyên ngoài cần kiểm tra, chẳng hạn font hoặc hiệu ứng trong cache. Dùng `allow_missing=true` khi chủ đích thao tác với gói thiếu source.
+
+### Tăng tốc tracking và tìm source
+
+- Tracking Blur, sticker, callout và Brush dùng chung một tiến trình SAM 2.1 trong mỗi phiên MCP. Model nạp ở lần đầu. Tiến trình tự thoát sau 5 phút không có việc và được khởi động lại khi cần.
+- `capcut_find_source` lập chỉ mục trong bộ nhớ ở truy vấn đầu của mỗi phiên. Các truy vấn sau kiểm tra thay đổi file draft, kho Media và dữ liệu phụ, rồi đọc lại các project thay đổi.
+- Đo trên máy dựng, clip tracking 1 giây ở 5 fps, 6 khung, Apple MPS. Hai lượt sau của bản cũ mất 5,82 và 5,04 giây. Hai lượt sau với model giữ sẵn mất 2,96 và 2,82 giây. Bounding box và file mask giống nhau. Kho source 545 project. Bản cũ mất 1,61–2,04 giây trên bốn truy vấn. Bản mới lập chỉ mục trong 2,11 giây. Truy vấn tiếp theo mất khoảng 0,01 giây.
+
+### Đo thời gian chạy
+
+Kết quả preview, gom source, tracking và export có `timings`, đơn vị giây. Preview tách mở project, tua, chờ khung, chụp và xử lý ảnh. Gom source tách lập kế hoạch, sao chép/đối chiếu và cập nhật link. Export tách chuẩn bị, mở project, thao tác hộp thoại và render, chuyển file, probe và QC (nếu bật). Khi xuất chia phần, mỗi phần có số đo riêng và kết quả chung có thời gian nối. Tổng thời gian tool bắt đầu sau khi lấy được khoá giao diện.
+
+Tracking sticker, callout và Blur dùng bounding box trong bộ nhớ. Brush vẫn ghi mask cần thiết cho CapCut. Trường `timings.sam` tách đọc hình, chuẩn bị model, inference, tính bounding box và thời gian ghi mask. `mask_write_s` nằm trong `boxes_and_output_s`.
+
+`capcut_open_project` trả `timings` cho các bước xác định/chuyển tab, kiểm tra source, đợi Home, tìm ô project, vào editor và xác nhận đúng draft. Số đo ngày 12/12/2026 trên `H50_Tinhnang`, với CapCut đã thoát trước mỗi lượt và bật kiểm tra popup mặc định. Hai lượt bản cũ mở thẳng từ Home mất 9,29 và 10,79 giây. Ba lượt bản tối ưu mất 8,48, 9,00 và 7,49 giây. Số lần dò popup giảm từ 12–13 xuống 3. Lượt cũ mất 17,51 giây vì phải khởi động lại để đưa ô project ra Home được ghi riêng.
+
+### Dung lượng cache
+`capcut_cache_report(limit=12)` đo dung lượng đĩa của cache CapCut, cache MCP và ảnh preview tạm. Báo cáo liệt kê các nhóm lớn nhất và không dọn file. Chỉ mục thư viện tài nguyên MCP trong `cache/rp_index` dùng JSON gzip. Khi gặp chỉ mục JSON cũ còn hợp lệ, MCP chuyển sang gzip sau khi kiểm tra dữ liệu giải nén khớp bản cũ. Chỉ mục thiếu hoặc lỗi được dựng lại từ cơ sở dữ liệu CapCut.
+
+MCP bảo trì cache khi khởi động và mỗi giờ trong phiên. Chỉ mục tài nguyên dùng giới hạn 64 MiB, transcript 128 MiB và ảnh preview tạm 256 MiB. Ảnh preview thuộc phạm vi bảo trì hết hạn sau 30 ngày. Khi vượt giới hạn, MCP ưu tiên bỏ file cũ nhất và giữ file mới hơn 24 giờ. Vì vậy các giới hạn có thể tạm thời bị vượt khi vừa tạo nhiều dữ liệu. Xem lượt gần nhất ở `capcut_cache_report().maintenance` và đặt `CAPCUT_MCP_CACHE_AUTO=0` để tắt tự động. Cache của ứng dụng CapCut được đo riêng.
+
+MCP cũng bảo trì cache của ứng dụng CapCut khi kết nối và kiểm tra lại mỗi giờ. Mỗi ngày chạy tối đa một lượt, chỉ khi CapCut đã thoát. Phạm vi gồm thư mục thumbnail timeline `frameThumbnail` và file waveform đúng định dạng trong `audioWave`, với tuổi tối thiểu 30 ngày. MCP giữ mục có mã xuất hiện trong dữ liệu draft đọc được. Các nhóm effect, nhạc, ảnh tài nguyên, prerender, source và draft nằm ngoài phạm vi. CapCut đã tái tạo hai loại cache này trong phép thử mở lại project. Xem lần chạy gần nhất ở `capcut_cache_report().app_maintenance`. Đặt `CAPCUT_APP_CACHE_AUTO=0` để tắt riêng bảo trì cache ứng dụng.

@@ -11,6 +11,7 @@ import subprocess
 from typing import Any
 
 import capcut_writer as cw
+from capcut_timing import Timings
 
 US = cw.US
 
@@ -128,6 +129,7 @@ def track_path(d: cw.Draft, seg: dict[str, Any], *, point: list[float] | None = 
                fps: float = 10.0, smooth: int = 3, max_seconds: float = 60.0) -> dict[str, Any]:
     """Track the object under `seg` (the overlay's time span). Returns timeline times (µs) and the object's
     centre (canvas -1..1, y up) and size (px) per tracked frame, plus the reference index (at at_s)."""
+    timer = Timings()
     if not point and not box:
         raise TrackError("Say where the object is: point [x, y] or box [x1, y1, x2, y2] (canvas -1..1, y up).")
     if not cw.TRACKER_PY.exists():
@@ -173,17 +175,14 @@ def track_path(d: cw.Draft, seg: dict[str, Any], *, point: list[float] | None = 
     long_side = 640.0
     tw = int(round(vw * long_side / max(vw, vh) / 2) * 2)
     th = int(round(vh * long_side / max(vw, vh) / 2) * 2)
-    out = d.folder / "adjust_mask" / f"track_{seg['id'][:8]}"
-    r = subprocess.run([str(cw.TRACKER_PY), str(cw.HERE / "tracker.py"), "--video", vmat["path"],
-                        "--start-us", str(src0), "--end-us", str(src1), "--fps", f"{fps * speed:.6f}",
-                        "--width", str(tw), "--height", str(th), "--out", str(out),
-                        "--prompt-json", json.dumps(prompt)], capture_output=True, text=True)
-    import shutil
-    shutil.rmtree(out, ignore_errors=True)  # only the boxes are needed
-    if r.returncode != 0:
-        tail = [ln for ln in r.stderr.strip().splitlines() if ln.strip()][-3:]
-        raise TrackError("Object tracking failed: " + " | ".join(tail)[:400])
-    res = json.loads(r.stdout.strip().splitlines()[-1])
+    timer.lap("prepare_s")
+    import capcut_sam as sam
+    try:
+        res = sam.run(cw.TRACKER_PY, cw.HERE / "tracker.py", video=vmat["path"], start_us=src0, end_us=src1,
+                      fps=round(fps * speed, 6), width=tw, height=th, out=None, prompt=prompt)
+    except sam.SamError as exc:
+        raise TrackError(f"Object tracking failed: {exc}") from exc
+    timer.lap("sam_worker_s")
     xs, ys, ss, ts, last = [], [], [], [], None
     for fr in res["data"]:
         if fr["right"] > fr["left"]:
@@ -202,9 +201,10 @@ def track_path(d: cw.Draft, seg: dict[str, Any], *, point: list[float] | None = 
     xs, ys, ss = _smooth(xs, smooth), _smooth(ys, smooth), _smooth(ss, smooth)
     ref = min(range(len(ts)), key=lambda i: abs(ts[i] - at_us))
     moved = sum(((xs[i] - xs[i - 1]) ** 2 + (ys[i] - ys[i - 1]) ** 2) ** 0.5 for i in range(1, len(xs)))
+    timer.lap("build_path_s")
     return {"t": ts, "x": xs, "y": ys, "s": ss, "ref": ref, "video_segment_id": vseg["id"],
             "span": (t0, t1), "frames": res["frames"], "empty": res["empty_frames"], "device": res.get("device"),
-            "moved": moved}
+            "moved": moved, "timings": {**timer.report(), "sam": res["timings"]}}
 
 
 def apply_path(d: cw.Draft, segment_id: str, path: dict[str, Any], follow_scale: bool = False) -> int:
@@ -266,7 +266,7 @@ def track_overlay(d: cw.Draft, segment_id: str, *, point: list[float] | None = N
             "also": extra or None,
             "tracked_s": [round((t0 - ot["start"]) / US, 3), round((t1 - ot["start"]) / US, 3)],
             "frames": path["frames"], "frames_without_object": path["empty"], "device": path["device"],
-            "object_moved": round(path["moved"], 3),
+            "object_moved": round(path["moved"], 3), "timings": path["timings"],
             "note": ("The overlay keeps its offset from the object as placed at at_s. "
                      + ("" if t1 - t0 == ot["duration"] else "Only the part over the video clip is tracked. ")
                      + "Clip rotation is not taken into account.")}

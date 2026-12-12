@@ -15,6 +15,7 @@ from pathlib import Path
 
 import capcut_timelines as ctim
 import capcut_writer as cw
+from capcut_timing import Timings
 
 
 def _read(path: Path) -> dict:
@@ -51,6 +52,8 @@ def _draft_files(folder: Path) -> dict[Path, dict]:
     meta = folder / "draft_meta_info.json"
     if meta.exists():
         files[meta] = _read(meta)
+    for subdraft in folder.glob("subdraft/*/draft_content.json"):
+        files[subdraft] = _read(subdraft)
     return files
 
 
@@ -143,7 +146,8 @@ def _save(folder: Path, changes: dict[Path, dict]) -> str:
     return str(backup)
 
 
-def collect_source(folder: Path, root: Path, dry_run: bool, allow_missing: bool) -> dict:
+def collect_source(folder: Path, root: Path, dry_run: bool, allow_missing: bool, *, disposable: bool = False) -> dict:
+    timer = Timings()
     if (root.exists() and not root.is_dir()) or root.is_relative_to(folder.resolve()):
         raise cw.WriteError("Choose a source directory outside the CapCut draft folder.")
     draft_root = folder.resolve()
@@ -177,6 +181,8 @@ def collect_source(folder: Path, root: Path, dry_run: bool, allow_missing: bool)
               "files": [{"source": str(s), "destination": str(t), "reuse": reuse} for s, t, reuse in plan],
               "bytes_to_copy": sum(source.stat().st_size for source, _, reuse in plan if not reuse),
               "already_collected": sorted(already_collected), "missing": sorted(missing)}
+    timer.lap("plan_s")
+    result["timings"] = timer.report()
     if dry_run:
         return result
     if missing and not allow_missing:
@@ -190,11 +196,18 @@ def collect_source(folder: Path, root: Path, dry_run: bool, allow_missing: bool)
         elif target.is_symlink() or not filecmp.cmp(source, target, shallow=False):
             raise cw.WriteError(f"Destination changed during collection: {target}")
 
+    timer.lap("copy_and_verify_s")
     changes = {}
     for source, target, _ in plan:
         for file, item, key in refs[source]:
             item[key] = str(target)
             changes[file] = files[file]
-    backup = _save(folder, changes)
-    return {**result, "written": True, "backup": backup,
+    backup = None
+    if disposable:
+        for file, data in changes.items():
+            ctim._write_json_atomic(file, data)
+    else:
+        backup = _save(folder, changes)
+    timer.lap("relink_s")
+    return {**result, "written": True, "backup": backup, "timings": timer.report(),
             "updated_files": [str(f.relative_to(folder)) for f in changes]}

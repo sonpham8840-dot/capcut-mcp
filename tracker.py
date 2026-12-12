@@ -16,9 +16,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import select
 import subprocess
 import sys
 from pathlib import Path
+from functools import lru_cache
+from time import perf_counter
+
+from capcut_timing import Timings
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
@@ -42,51 +47,48 @@ def to_px(x: float, y: float, w: int, h: int) -> list[float]:
     return [(x + 1) / 2 * (w - 1), (1 - y) / 2 * (h - 1)]
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--video", required=True)
-    ap.add_argument("--start-us", type=int, required=True)
-    ap.add_argument("--end-us", type=int, required=True)
-    ap.add_argument("--fps", type=float, required=True)
-    ap.add_argument("--width", type=int, required=True)
-    ap.add_argument("--height", type=int, required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--prompt-json", required=True)
-    a = ap.parse_args()
-    prompt = json.loads(a.prompt_json)
-    w, h = a.width, a.height
-
-    step = US / a.fps
-    pts_list = []
-    k = 0
-    while a.start_us + round(k * step) <= a.end_us:
-        pts_list.append(a.start_us + round(k * step))
-        k += 1
-    frames = extract_frames(a.video, a.start_us, a.end_us, a.fps, w, h)
-    if len(frames) == 0:
-        sys.exit("ffmpeg returned no frames for that range")
-    if len(frames) < len(pts_list):  # pad with the last frame
-        frames = np.concatenate([frames, np.repeat(frames[-1:], len(pts_list) - len(frames), axis=0)])
-    frames = frames[: len(pts_list)]
-
+@lru_cache(maxsize=1)
+def _load_model():
     from transformers import Sam2VideoModel, Sam2VideoProcessor
 
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     dtype = torch.float16 if (device == "mps" and os.environ.get("CAPCUT_TRACK_FP32") != "1") else torch.float32
     model = Sam2VideoModel.from_pretrained(MODEL, dtype=dtype).to(device).eval()
-    proc = Sam2VideoProcessor.from_pretrained(MODEL)
+    return model, Sam2VideoProcessor.from_pretrained(MODEL), device, dtype
+
+
+def track(video: str, start_us: int, end_us: int, fps: float, width: int, height: int,
+          out: str | None, prompt: dict) -> dict:
+    timer = Timings()
+    w, h = width, height
+    step = US / fps
+    pts_list = []
+    k = 0
+    while start_us + round(k * step) <= end_us:
+        pts_list.append(start_us + round(k * step))
+        k += 1
+    frames = extract_frames(video, start_us, end_us, fps, w, h)
+    if len(frames) == 0:
+        raise ValueError("ffmpeg returned no frames for that range")
+    if len(frames) < len(pts_list):  # pad with the last frame
+        frames = np.concatenate([frames, np.repeat(frames[-1:], len(pts_list) - len(frames), axis=0)])
+    frames = frames[: len(pts_list)]
+
+    timer.lap("decode_s")
+    model, proc, device, dtype = _load_model()
+    timer.lap("model_ready_s")
     # keep frames and tracking state in RAM; only the network runs on the GPU (16 GB shared memory)
     session = proc.init_video_session(video=list(frames), inference_device=device, inference_state_device="cpu",
                                       processing_device="cpu", video_storage_device="cpu", dtype=dtype)
 
-    f0 = min(len(frames) - 1, max(0, round(float(prompt.get("frame_s", 0.0)) * a.fps)))
+    f0 = min(len(frames) - 1, max(0, round(float(prompt.get("frame_s", 0.0)) * fps)))
     kw: dict = {"inference_session": session, "frame_idx": f0, "obj_ids": 1}
     if prompt.get("mask_image"):
         r = subprocess.run(["ffmpeg", "-v", "error", "-i", prompt["mask_image"], "-vf", f"scale={w}:{h},format=gray",
                             "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, check=True)
         m = np.frombuffer(r.stdout, dtype=np.uint8).reshape(h, w) > 127
         if not m.any():
-            sys.exit("mask_image is all black")
+            raise ValueError("mask_image is all black")
         kw["input_masks"] = m.astype(np.float32)
     else:
         pts, labels = [], []
@@ -102,24 +104,34 @@ def main() -> None:
             p1, p2 = to_px(x1, y1, w, h), to_px(x2, y2, w, h)
             kw["input_boxes"] = [[[min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1])]]]
         if "input_points" not in kw and "input_boxes" not in kw:
-            sys.exit("prompt needs points, box or mask_image")
+            raise ValueError("prompt needs points, box or mask_image")
     proc.add_inputs_to_inference_session(**kw)
 
+    timer.lap("prepare_s")
     masks: dict[int, np.ndarray] = {}
     with torch.inference_mode():
         for reverse in (False, True):
             if reverse and f0 == 0:
                 continue
-            for out in model.propagate_in_video_iterator(session, start_frame_idx=f0, reverse=reverse):
-                m = proc.post_process_masks([out.pred_masks], original_sizes=[[h, w]], binarize=True)[0]
-                masks[out.frame_idx] = m[0, 0].float().cpu().numpy().astype(np.uint8) * 255
+            for prediction in model.propagate_in_video_iterator(session, start_frame_idx=f0, reverse=reverse):
+                m = proc.post_process_masks([prediction.pred_masks], original_sizes=[[h, w]], binarize=True)[0]
+                masks[prediction.frame_idx] = m[0, 0].float().cpu().numpy().astype(np.uint8) * 255
 
-    outdir = Path(a.out)
-    outdir.mkdir(parents=True, exist_ok=True)
+    timer.lap("inference_s")
+    outdir = Path(out) if out is not None else None
+    mask_write_s = 0.0
+    empty_mask = np.zeros((h, w), np.uint8)
+    if outdir is not None:
+        started = perf_counter()
+        outdir.mkdir(parents=True, exist_ok=True)
+        mask_write_s += perf_counter() - started
     data, empty = [], 0
     for i, pts in enumerate(pts_list):
-        m = masks.get(i, np.zeros((h, w), np.uint8))
-        (outdir / str(pts)).write_bytes(m.tobytes())
+        m = masks.get(i, empty_mask)
+        if outdir is not None:
+            started = perf_counter()
+            (outdir / str(pts)).write_bytes(m.tobytes())
+            mask_write_s += perf_counter() - started
         ys, xs = np.nonzero(m)
         if len(xs):
             box = {"top": ys.min() / h, "bottom": (ys.max() + 1) / h, "left": xs.min() / w, "right": (xs.max() + 1) / w}
@@ -127,10 +139,52 @@ def main() -> None:
             empty += 1
             box = {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
         data.append({**box, "contourInfo": [], "height": h, "path": str(pts), "pts": pts, "width": w})
-    (outdir / "interactiveFrame").write_bytes(masks.get(f0, np.zeros((h, w), np.uint8)).tobytes())
-    print(json.dumps({"frames": len(pts_list), "empty_frames": empty, "prompt_frame": f0, "device": device,
-                      "data": data}))
+    if outdir is not None:
+        started = perf_counter()
+        (outdir / "interactiveFrame").write_bytes(masks.get(f0, empty_mask).tobytes())
+        mask_write_s += perf_counter() - started
+    timer.lap("boxes_and_output_s")
+    return {"frames": len(pts_list), "empty_frames": empty, "prompt_frame": f0, "device": device,
+            "data": data, "timings": {**timer.report(), "mask_write_s": round(mask_write_s, 4)}}
+
+
+def worker(idle_s: float) -> None:
+    # Reserve stdout for one JSON reply per job, independently of model/library logging.
+    from contextlib import redirect_stdout
+
+    reply = sys.stdout
+    while select.select([sys.stdin], [], [], idle_s)[0]:
+        line = sys.stdin.readline()
+        if not line:
+            return
+        with redirect_stdout(sys.stderr):
+            try:
+                result = {"result": track(**json.loads(line))}
+            except subprocess.CalledProcessError as exc:
+                stderr = exc.stderr or b""
+                result = {"error": stderr.decode(errors="replace").strip()[-600:] or str(exc)}
+            except Exception as exc:
+                result = {"error": f"{type(exc).__name__}: {exc}"}
+        print(json.dumps(result), file=reply, flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--video", required=True)
+    ap.add_argument("--start-us", type=int, required=True)
+    ap.add_argument("--end-us", type=int, required=True)
+    ap.add_argument("--fps", type=float, required=True)
+    ap.add_argument("--width", type=int, required=True)
+    ap.add_argument("--height", type=int, required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--prompt-json", required=True)
+    a = ap.parse_args()
+    print(json.dumps(track(a.video, a.start_us, a.end_us, a.fps, a.width, a.height, a.out,
+                           json.loads(a.prompt_json))))
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--worker":
+        worker(float(sys.argv[2]))
+    else:
+        main()

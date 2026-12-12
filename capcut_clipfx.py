@@ -196,4 +196,5 @@ def blur_region(d: cw.Draft, segment_id: str, box_px: list[float], start_s: floa
             d.add_mask_keyframes(cp["id"], kfs, "linear", False)
         out["tracked_keyframes"] = len(kfs)
         out["object_moved"] = round(path["moved"], 3)
+        out["timings"] = path["timings"]
     return out

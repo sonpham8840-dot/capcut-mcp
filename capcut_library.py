@@ -11,6 +11,7 @@ Cache/artistEffect), then add an entry to the matching templates/*.json catalog 
 from __future__ import annotations
 
 import copy
+import gzip
 import hashlib
 import json
 import re
@@ -134,16 +135,59 @@ def _db_key(db: Path) -> list[Any]:
             if not f.name.endswith("-shm")]
 
 
+def _write_db_cache(path: Path, data: bytes, *, verify: bool = False) -> None:
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".rp-index-", delete=False) as f:
+        tmp = Path(f.name)
+    try:
+        with gzip.open(tmp, "wb", compresslevel=5) as stream:
+            stream.write(data)
+        if verify and gzip.decompress(tmp.read_bytes()) != data:
+            raise OSError("Compressed index does not match the original.")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _migrate_db_cache(legacy: Path, raw: bytes) -> None:
+    path = legacy.with_suffix(".json.gz")
+    _write_db_cache(path, raw, verify=True)
+    if legacy.read_bytes() == raw:
+        legacy.unlink()
+
+
+def _cached_db(db: Path, key: list[Any]) -> dict[str, Any] | None:
+    legacy = DB_CACHE / f"{db.parent.name}.json"
+    try:
+        with gzip.open(legacy.with_suffix(".json.gz"), "rt", encoding="utf-8") as stream:
+            cached = json.load(stream)
+        if cached.get("key") == key:
+            return cached
+    except (OSError, EOFError, ValueError, AttributeError):
+        pass
+    try:
+        raw = legacy.read_bytes()
+        cached = json.loads(raw)
+        if cached.get("key") == key:
+            try:
+                _migrate_db_cache(legacy, raw)
+            except OSError:
+                pass
+            return cached
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
 def _scan_db(db: Path, tmp: Path) -> tuple[list[tuple[str, dict[str, Any]]], dict[int, str]]:
     """Items + category names of one rp.db, from a per-db cache while the db files are unchanged."""
-    cache = DB_CACHE / f"{db.parent.name}.json"
+    cache = DB_CACHE / f"{db.parent.name}.json.gz"
     key = _db_key(db)
-    try:
-        c = json.loads(cache.read_text(encoding="utf-8"))
-        if c.get("key") == key:
-            return [tuple(x) for x in c["found"]], {int(k): v for k, v in c["cats"].items()}
-    except (OSError, ValueError, KeyError):
-        pass
+    cached = _cached_db(db, key)
+    if cached is not None:
+        try:
+            return [tuple(x) for x in cached["found"]], {int(k): v for k, v in cached["cats"].items()}
+        except (TypeError, ValueError, KeyError):
+            pass
     d = tmp / db.parent.name
     d.mkdir()
     for f in db.parent.glob("rp.db*"):  # copy (+WAL): never touch CapCut's live file
@@ -167,8 +211,9 @@ def _scan_db(db: Path, tmp: Path) -> tuple[list[tuple[str, dict[str, Any]]], dic
         cats.update(c_)
     try:
         DB_CACHE.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"key": key, "found": found, "cats": cats}, ensure_ascii=False),
-                         encoding="utf-8")
+        raw = json.dumps({"key": key, "found": found, "cats": cats}, ensure_ascii=False,
+                         separators=(",", ":")).encode("utf-8")
+        _write_db_cache(cache, raw)
     except OSError:
         pass
     return found, cats

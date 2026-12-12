@@ -376,6 +376,14 @@ def _is_loading_overlay(c: dict[str, Any]) -> bool:
     return bool(texts) and any(_LOADING_RE.search(t) for t in texts) and not labelled
 
 
+def _is_player_overlay(candidate: dict[str, Any]) -> bool:
+    """CapCut briefly exposes the player control as its own untitled window during editor load."""
+    if candidate["role"] != "AXWindow" or candidate["title"]:
+        return False
+    labels = [*candidate["texts"], *(b["label"] for b in candidate["buttons"] if b["label"])]
+    return bool(labels) and all(label.casefold() == "playerplaybtn" for label in labels)
+
+
 def _is_export_title(title: str) -> bool:
     return title.startswith("Export-")
 
@@ -648,6 +656,7 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
         c for c in candidates
         if (c["title"] or c["texts"] or c["buttons"] or (c["w"] >= 240 and c["h"] >= 120))
         and not (not _is_known_popup_title(c["title"]) and _is_loading_overlay(c))
+        and not _is_player_overlay(c)
     ]
     if not candidates:
         return []
@@ -711,6 +720,9 @@ def dismiss_popups_detailed(
     if dry_run:
         return {"dismissed": [], "still_open": _public_popups(popups), "count": 0}
 
+    if not popups and not allow_export:
+        return {"dismissed": [], "still_open": [], "count": 0}
+
     dismissed: list[dict[str, Any]] = []
 
     if allow_export and not click_button:
@@ -727,8 +739,9 @@ def dismiss_popups_detailed(
             })
 
     rounds = max(1, min(int(max_rounds), 10))
-    for _ in range(rounds):
-        popups = inspect_popups(allow_export=allow_export)
+    for i in range(rounds):
+        if i or allow_export:
+            popups = inspect_popups(allow_export=allow_export)
         if not popups:
             break
         p = popups[0]
@@ -833,6 +846,10 @@ def dismiss_popups(max_rounds: int = 3, allow_export: bool = False) -> list[str]
     """Detect and dismiss blocking CapCut modal popups (e.g. 'Link media', 'Version update').
     Returns a list of dismissed popup titles/descriptions."""
     res = dismiss_popups_detailed(max_rounds=max_rounds, allow_export=allow_export)
+    return _dismissed_labels(res)
+
+
+def _dismissed_labels(res: dict[str, Any]) -> list[str]:
     labels: list[str] = []
     for d in res["dismissed"]:
         lbl = d.get("title") or (d["texts"][0] if d.get("texts") else d.get("role") or "popup")
@@ -905,7 +922,8 @@ def _ls_listed() -> bool:
     return "ASN:" in out
 
 
-def launch_capcut(timeout: float = 60, dismiss_popups_on_launch: bool = True) -> dict[str, Any]:
+def launch_capcut(timeout: float = 60, dismiss_popups_on_launch: bool = True,
+                  project_name: str | None = None) -> dict[str, Any]:
     """Start CapCut in the background and wait for its home window."""
     def start() -> None:
         subprocess.run(["/usr/bin/open", "-g", "-b", CAPCUT_BUNDLE], capture_output=True, timeout=30)
@@ -931,12 +949,16 @@ def launch_capcut(timeout: float = 60, dismiss_popups_on_launch: bool = True) ->
             if st.get("main_window"):
                 seen = seen or time.time()
                 # home screen drawn (project tiles clickable); give CapCut 9.9.7+ a short settle if tiles appear at once
-                if _tile_count() or time.time() - seen >= 1.5:
-                    if time.time() - seen < 0.8:
-                        time.sleep(0.8)
-                    if dismiss_popups_on_launch and inspect_popups(allow_export=False):
+                tiles = ax("homepagedrafttitle:", 40)
+                if tiles or time.time() - seen >= 1.5:
+                    time.sleep(max(0.0, 0.8 - (time.time() - seen)))
+                    if dismiss_popups_on_launch:
                         dismissed = dismiss_popups(max_rounds=3, allow_export=False)
+                        if dismissed and project_name:
+                            tiles = ax("homepagedrafttitle:", 40)
                     out: dict[str, Any] = {"ok": True, "window": st["main_window"], "seconds": round(time.time() - t0, 1)}
+                    if project_name:
+                        out["project_tile"] = _find_tile(tiles, project_name)
                     if dismissed:
                         out["dismissed_popups"] = dismissed
                     return out
@@ -971,8 +993,12 @@ def in_editor() -> bool:
 
 
 def _tile(name: str) -> dict[str, Any] | None:
+    return _find_tile(ax("homepagedrafttitle:", 40), name)
+
+
+def _find_tile(elements: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
     want = f"homepagedrafttitle:{name}".lower()
-    for e in ax("homepagedrafttitle:", 40):
+    for e in elements:
         if (e.get("desc") or e.get("value") or "").lower() == want:
             return e
     return None
@@ -1008,33 +1034,37 @@ def click_project_tile(name: str, timeout: float = 90, tile: dict[str, Any] | No
                 "may be covering the home screen, or the screen is locked; close the dialog / unlock and retry.")
         raise UIError(f"Project '{name}' is not among the tiles on CapCut's home screen.{hint} Visible windows: {wins}.{_popup_hint()}")
     click_abs(t["x"] + t["w"] / 2, t["y"] - 80)
-    t0 = last_click = time.time()
+    t0 = last_click = time.monotonic()
+    next_popup_check = t0 + 1.5
     clicks = 1
-    while time.time() - t0 < timeout:
+    while time.monotonic() - t0 < timeout:
         time.sleep(0.3)
         try:
-            if dismiss_popups_on_open and inspect_popups(allow_export=False):
-                dismissed.extend(dismiss_popups(max_rounds=2, allow_export=False))
             if in_editor() and progress() is not None:
                 time.sleep(0.8)  # let the first frame render and allow late "Link media" modal to appear
+                popup_report = {}
                 if dismiss_popups_on_open:
-                    dismissed.extend(dismiss_popups(max_rounds=2, allow_export=False))
-                out: dict[str, Any] = {"ok": True, "seconds": round(time.time() - t0, 1), "clicks": clicks}
+                    popup_report = dismiss_popups_detailed(max_rounds=2, allow_export=False)
+                    dismissed.extend(_dismissed_labels(popup_report))
+                out: dict[str, Any] = {"ok": True, "seconds": round(time.monotonic() - t0, 1), "clicks": clicks}
                 if dismissed:
                     out["dismissed_popups"] = list(dict.fromkeys(dismissed))
+                if popup_report.get("still_open"):
+                    out["popups_still_open"] = popup_report["still_open"]
                 return out
+            if dismiss_popups_on_open and time.monotonic() >= next_popup_check:
+                dismissed.extend(dismiss_popups(max_rounds=2, allow_export=False))
+                next_popup_check = time.monotonic() + 1.5
         except UIError:
             pass
         # Still on the home screen: CapCut re-sorts the tiles a moment after launch (a draft just written by
         # this server moves to the front), so the first click can land on empty space. Find the tile again.
-        if clicks < 6 and time.time() - last_click > 4 and not _editor_loading():
-            if dismiss_popups_on_open and inspect_popups(allow_export=False):
-                dismissed.extend(dismiss_popups(max_rounds=2, allow_export=False))
+        if clicks < 6 and time.monotonic() - last_click > 4 and not _editor_loading():
             t2 = _tile(name)
             if t2:
                 click_abs(t2["x"] + t2["w"] / 2, t2["y"] - 80)
                 clicks += 1
-                last_click = time.time()
+                last_click = time.monotonic()
     raise UIError("The editor did not open in time." + _popup_hint(allow_export=False))
 
 
