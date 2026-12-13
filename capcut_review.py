@@ -126,7 +126,7 @@ def compare(before, after):
 
 def _run(command, timeout):
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         raise cw.WriteError(f"{command[0]} timed out after {timeout:g}s.") from exc
     if result.returncode:
@@ -166,9 +166,19 @@ def check_render(path: Path, width, height, fps, duration_s, black_s, silence_s,
     else:
         issues.append({"type": "no_audio_stream"})
     log = _run([*command, "-f", "null", "-"], timeout_s).stderr
-    for a, b in re.findall(r"black_start:([\d.]+)\s+black_end:([\d.]+)", log):
-        if float(b) - float(a) + 1e-6 >= black_s:
-            issues.append({"type": "black", "start_s": float(a), "end_s": float(b)})
+    # Some Windows builds print "invalid param" for a zero timestamp.
+    for line in log.splitlines():
+        match = re.search(r"black_start:([\d.]+|invalid param)\s+black_end:([\d.]+)(?:\s+black_duration:([\d.]+))?", line)
+        if not match:
+            continue
+        raw_start, raw_end, length = match.groups()
+        end = float(raw_end)
+        if raw_start == "invalid param" and not length:
+            issues.append({"type": "unknown_black_start", "end_s": end})
+            continue
+        begin = max(0, end - float(length)) if raw_start == "invalid param" else float(raw_start)
+        if end - begin + 1e-6 >= black_s:
+            issues.append({"type": "black", "start_s": begin, "end_s": end})
     start = None
     for event, value in re.findall(r"silence_(start|end): (-?[\d.]+)", log):
         if event == "start":

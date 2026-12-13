@@ -1,0 +1,6 @@
+.venv/
+dist/
+build/
+*.spec
+mcp.windows.json
+capcut_probe_*
