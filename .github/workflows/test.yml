@@ -12,7 +12,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
       - name: pyflakes (unused / undefined names)
         run: uv run --quiet --no-project --with pyflakes python -m pyflakes $(git ls-files '*.py')
@@ -22,9 +22,10 @@ jobs:
     env:
       CAPCUT_MCP_AUTO_UPDATE: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
-      - uses: FedericoCarboni/setup-ffmpeg@v3
+      - name: ffmpeg (Apple silicon runner: Homebrew)
+        run: command -v ffmpeg || brew install ffmpeg
       - name: shared smoke test (server.py)
         run: >
           uv run --quiet --no-project --python 3.12
@@ -37,8 +38,8 @@ jobs:
       CAPCUT_MCP_AUTO_UPDATE: "0"
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - uses: FedericoCarboni/setup-ffmpeg@v3
