@@ -152,7 +152,9 @@ async def main() -> None:
                     initial = project.read_bytes()
                     ops = [{"tool": "add_video", "args": {"path": str(video)}},
                            {"tool": "split_segment", "args": {"segment_id": "$0.segment_id", "at_s": 1}},
-                           {"tool": "add_text", "args": {"text": "Xin chào", "start_s": .25, "duration_s": 1}}]
+                           # Arial: on every Mac and PC (the macOS default, Gilmer Heavy, is a user-installed font)
+                           {"tool": "add_text", "args": {"text": "Xin chào", "start_s": .25, "duration_s": 1,
+                                                         "font": "Arial"}}]
                     dry = await call("capcut_batch", {"draft": name, "ops": ops, "dry_run": True})
                     assert not dry["written"] and project.read_bytes() == initial
                     failed = await session.call_tool("capcut_batch", {"draft": name, "ops": ops + [
