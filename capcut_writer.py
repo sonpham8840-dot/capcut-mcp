@@ -22,9 +22,29 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import capcut_paths as cpaths
+
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "templates"
-BACKUPS = HERE / "backups"
+WINDOWS = os.name == "nt"
+BACKUPS = (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if WINDOWS else HERE) / "backups"
+
+
+def draft_file(folder: Path) -> Path:
+    info = folder / "draft_info.json"
+    content = folder / "draft_content.json"
+    return content if WINDOWS and (content.exists() or not info.exists()) else info
+
+
+def timeline_file(folder: Path, tid: str) -> Path:
+    root = folder / "Timelines"
+    target = root / tid
+    if not tid or target.resolve().parent != root.resolve() or root.resolve().parent != folder.resolve():
+        raise WriteError("Invalid timeline folder")
+    return draft_file(target)
+
+
+
 US = 1_000_000
 PHOTO_DURATION = 10_800_000_000  # CapCut gives stills a 3 h source length
 
@@ -35,7 +55,8 @@ KEEP_REFS = {
     "material_colors", "vocal_separations", "loudnesses", "beats", "material_animations",
 }
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".heic", ".gif", ".tif", ".tiff"}
-FONT_DIRS = [
+FONT_DIRS = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts",
+             Path(os.environ.get("LOCALAPPDATA", ".")) / "Microsoft/Windows/Fonts"] if WINDOWS else [
     Path.home() / "Library/Fonts",
     Path("/Library/Fonts"),
     Path("/System/Library/Fonts"),
@@ -123,10 +144,10 @@ def curve_points(points: list[list[float]]) -> list[dict[str, Any]]:
 
 DRAFT_PLACEHOLDER = "##_draftpath_placeholder_0E685133-18CE-45ED-8CB8-2904A212EC80_##"  # constant in CapCut drafts
 # blend modes ship inside the app; drafts reference them through this exact path
-MIXMODE_PREFIX = "/Applications/CapCut.app/Contents/MacOS/../Resources/MixMode"
-MIXMODE_DIR = Path("/Applications/CapCut.app/Contents/Resources/MixMode")
-DENOISE_PATH = "/Applications/CapCut.app/Contents/MacOS/../Resources/audiosami/unet_denoise_44k_music_model_v1.0.model"
-DENOISE_MODEL = Path("/Applications/CapCut.app/Contents/Resources/audiosami/unet_denoise_44k_music_model_v1.0.model")
+MIXMODE_PREFIX = cpaths.MIXMODE_PREFIX
+MIXMODE_DIR = cpaths.MIXMODE_DIR
+DENOISE_PATH = cpaths.DENOISE_PATH
+DENOISE_MODEL = cpaths.DENOISE_MODEL
 
 
 def pen_path(points: list[list[float]], smooth: bool) -> list[dict[str, Any]]:
@@ -145,7 +166,10 @@ def pen_path(points: list[list[float]], smooth: bool) -> list[dict[str, Any]]:
     return out
 
 
-TRACKER_PY = HERE / ".venv-tracker" / "bin" / "python"
+# Python with torch + transformers for tracker.py (SAM 2.1). Windows: windows/setup-tracker.ps1 makes it.
+TRACKER_PY = Path(os.environ["CAPCUT_TRACKER_PYTHON"]) if os.environ.get("CAPCUT_TRACKER_PYTHON") else (
+    Path(os.environ.get("LOCALAPPDATA", Path.home())) / "CapCutMCP" / "venv-tracker" / "Scripts" / "python.exe"
+    if WINDOWS else HERE / ".venv-tracker" / "bin" / "python")
 
 
 def write_brush_frames(draft_folder: Path, folder_id: str, seg: dict[str, Any], video: dict[str, Any],
@@ -207,7 +231,7 @@ def _src_range(seg: dict[str, Any]) -> tuple[int, int]:
 def _track_brush(draft_folder: Path, folder_id: str, seg: dict[str, Any], video: dict[str, Any], W: int, H: int,
                  image: str | None, track: dict[str, Any]) -> dict[str, Any]:
     if not TRACKER_PY.exists():
-        raise WriteError(f"Tracker environment missing ({TRACKER_PY.parent.parent}); see USAGE.md to recreate it.")
+        raise WriteError(f"Tracker environment missing ({TRACKER_PY.parent.parent}); " + ("run windows\\setup-tracker.ps1 to create it." if WINDOWS else "see USAGE.md to recreate it."))
     prompt = {k: v for k, v in track.items() if v is not None}
     if image:
         img = Path(image).expanduser()
@@ -343,7 +367,7 @@ def refresh_catalogs(root: Path) -> dict[str, int]:
     for f in files:
         try:
             raw = f.read_bytes()
-            if not raw.startswith(b"{"):
+            if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
                 continue
             d = json.loads(raw)
         except (OSError, ValueError):
@@ -592,7 +616,7 @@ def find_sticker(name: str) -> dict[str, Any]:
     return hit
 
 
-LUT_DIR = Path.home() / "Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Resources/Lut"
+LUT_DIR = cpaths.LUT_DIR
 
 
 LUT_REGISTRY = LUT_DIR / "LutImportCfg.json"
@@ -672,6 +696,9 @@ def capcut_running(max_age: float = 0.0) -> bool:
     now = time.monotonic()
     if max_age and now - _RUN_CACHE["t"] <= max_age:
         return _RUN_CACHE["v"]
+    if WINDOWS:
+        _RUN_CACHE.update(t=time.monotonic(), v=bool(cpaths.capcut_pids()))
+        return _RUN_CACHE["v"]
     r = subprocess.run(["pgrep", "-x", "CapCut"], capture_output=True)
     _RUN_CACHE.update(t=time.monotonic(), v=r.returncode == 0)
     return _RUN_CACHE["v"]
@@ -681,6 +708,8 @@ def draft_open_in_capcut(folder: Path) -> bool:
     """Whether CapCut's editor holds this one draft open. No .locked file means it is not open, which skips
     lsof (about 0.15-0.35 s) for almost every draft."""
     lock = Path(folder) / ".locked"
+    if WINDOWS:
+        return lock.exists() and any(Path(f) == Path(folder) for f in cpaths.open_draft_folders(Path(folder).parent))
     if not lock.exists():
         return False
     out = subprocess.run(["/usr/sbin/lsof", "-Fn", "--", str(lock)], capture_output=True, text=True,
@@ -691,13 +720,7 @@ def draft_open_in_capcut(folder: Path) -> bool:
 def open_draft_folders() -> list[str]:
     """Draft folders open in CapCut's editor right now. CapCut keeps <draft>/.locked open while a project is
     open (a stale .locked can stay after a crash, so ask lsof which ones are really held)."""
-    root = Path.home() / "Movies/CapCut/User Data/Projects/com.lveditor.draft"
-    locks = [str(f) for f in root.glob("*/.locked")]
-    if not locks:
-        return []
-    out = subprocess.run(["/usr/sbin/lsof", "-Fn", "--", *locks], capture_output=True, text=True, timeout=20).stdout
-    return sorted({line[1:-len("/.locked")] for line in out.splitlines()
-                   if line.startswith("n") and line.endswith("/.locked")})
+    return cpaths.open_draft_folders()
 
 
 def ensure_closed(folder: Path | None = None) -> None:
@@ -708,7 +731,8 @@ def ensure_closed(folder: Path | None = None) -> None:
         return
     if folder is None:
         raise WriteError(
-            "CapCut is open. This action changes CapCut's project list, so quit CapCut (Cmd+Q) first.")
+            "CapCut is open. This action changes CapCut's project list, so quit CapCut first "
+            f"({'capcut_quit or close its window' if WINDOWS else 'Cmd+Q'}).")
     if draft_open_in_capcut(Path(folder)):
         raise WriteError(
             f"'{Path(folder).name}' is open in CapCut. Close that project (go back to CapCut's home screen, or "
@@ -729,7 +753,7 @@ def probe(path: str) -> dict[str, Any]:
     r = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
          "format=duration:stream=codec_type,width,height", "-of", "json", str(p)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if r.returncode != 0:
         raise WriteError(f"ffprobe cannot read {p.name}: {r.stderr.strip()[:200]}")
@@ -755,7 +779,7 @@ def probe(path: str) -> dict[str, Any]:
 def resolve_font(font: str | None) -> str:
     """Accept a font file path or a font name like 'Gilmer Heavy'."""
     if not font:
-        font = "Gilmer Heavy"
+        font = "Arial" if WINDOWS else "Gilmer Heavy"
     p = Path(font).expanduser()
     if p.is_file():
         return str(p)
@@ -919,7 +943,8 @@ def _is_internal_capcut_path(p: str) -> bool:
         return True
     norm = p.replace("\\", "/")
     return ("/Movies/CapCut/User Data/Cache/" in norm
-            or "/Library/Containers/com.lemon.lvoverseas/" in norm)
+            or "/Library/Containers/com.lemon.lvoverseas/" in norm
+            or "/CapCut/User Data/Cache/" in norm or "/CapCut/Apps/" in norm)
 
 
 def export_range_of(data: dict[str, Any]) -> tuple[int, int] | None:
@@ -950,7 +975,7 @@ def export_range_info(data: dict[str, Any]) -> dict[str, Any] | None:
 
 def count_missing_media(folder: Path, all_timelines: bool = True) -> int:
     """Fast read-only count of missing source files across draft_info.json and optional secondary timelines."""
-    paths_to_check: list[Path] = [folder / "draft_info.json"]
+    paths_to_check: list[Path] = [draft_file(folder)]
     if all_timelines:
         pp = folder / "Timelines" / "project.json"
         if pp.exists():
@@ -963,7 +988,7 @@ def count_missing_media(folder: Path, all_timelines: bool = True) -> int:
                     tid = e.get("id") or ""
                     if not tid or tid == main_id:
                         continue
-                    tp = folder / "Timelines" / tid / "draft_info.json"
+                    tp = timeline_file(folder, tid)
                     if tp.exists():
                         paths_to_check.append(tp)
             except (OSError, ValueError):
@@ -989,7 +1014,7 @@ def count_missing_media(folder: Path, all_timelines: bool = True) -> int:
     for p in paths_to_check:
         try:
             raw = p.read_bytes()
-            if not raw.startswith(b"{"):
+            if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
                 continue
             data = json.loads(raw)
         except (OSError, ValueError):
@@ -1099,8 +1124,8 @@ def _auto_find_candidates(folder: Path, missing: set[str], existing_paths: set[s
     for sr in scan_roots:
         _walk_match(sr, names, by_name, max_entries=15000)
 
-    # Tier 4: macOS Spotlight mdfind (when auto=True)
-    if use_spotlight:
+    # Tier 4: macOS Spotlight mdfind (when auto=True; Windows has no equivalent here, tiers 1-3 cover it)
+    if use_spotlight and not WINDOWS:
         spot_names = {nm for nm in names if not (search_dirs and by_name.get(nm))}
         if spot_names:
             for nm, hits in _mdfind_names(spot_names).items():
@@ -1142,11 +1167,17 @@ class Draft:
 
     def __init__(self, folder: Path):
         self.folder = folder
-        self.info_path = folder / "draft_info.json"
+        self.info_path = draft_file(folder)
         raw = self.info_path.read_bytes()
-        if not raw.startswith(b"{"):
+        if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
             raise WriteError(f"Draft '{folder.name}' is encrypted by CapCut; it cannot be edited.")
         self.data: dict[str, Any] = json.loads(raw)
+        if WINDOWS:
+            if self.info_path.resolve().parent != folder.resolve():
+                raise WriteError("Draft points outside the project.")
+            if not isinstance(self.data.get("tracks"), list) or not isinstance(self.data.get("materials"), dict):
+                raise WriteError("Unsupported draft schema.")
+            self._original = raw
 
     # -- helpers
     @property
@@ -1158,8 +1189,8 @@ class Draft:
         return self.data["tracks"]
 
     def _timeline_copy(self) -> Path | None:
-        p = self.folder / "Timelines" / self.data.get("id", "") / "draft_info.json"
-        return p if p.exists() else None
+        p = timeline_file(self.folder, self.data["id"]) if self.data.get("id") else None
+        return p if p and p.exists() else None
 
     def set_export_range(self, start_s: float | None, end_s: float | None) -> dict[str, Any]:
         """Mark In / Out (CapCut exports only [start_s, end_s)); both None clears it (whole timeline)."""
@@ -3964,6 +3995,9 @@ class Draft:
 
     def save(self) -> str:
         ensure_closed(self.folder)
+        if WINDOWS and hasattr(self, "_original") and self.info_path.read_bytes() != self._original:
+            raise WriteError("Draft changed since loading. Reload before editing.")
+        tl = self._timeline_copy()
         stamp = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}"
         bdir = BACKUPS / self.folder.name
         bdir.mkdir(parents=True, exist_ok=True)
@@ -3977,9 +4011,14 @@ class Draft:
         tmp = self.info_path.with_suffix(".json.mcp-tmp")
         tmp.write_text(blob, encoding="utf-8")
         tmp.replace(self.info_path)
-        tl = self._timeline_copy()
         if tl:
-            tl.write_text(blob, encoding="utf-8")
+            try:
+                _atomic_text(tl, blob)
+            except OSError:
+                shutil.copy2(backup, self.info_path)
+                raise
+        if WINDOWS:
+            self._original = blob.encode("utf-8")
         _touch_project_timeline(self.folder, self.data.get("id"), t, set_main=False)
         if getattr(self, "_meta_dirty", False):
             meta_path = self.folder / "draft_meta_info.json"
@@ -4039,21 +4078,30 @@ def _touch_project_timeline(folder: Path, tl_id: str | None, t: int, set_main: b
         pass
 
 
+def _atomic_text(path: Path, blob: str) -> None:
+    tmp = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
+    try:
+        tmp.write_text(blob, encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def _touch_meta(folder: Path, duration: int, t: int) -> None:
     meta = folder / "draft_meta_info.json"
     if meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
         m["tm_duration"] = duration
         m["tm_draft_modified"] = t
-        meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        _atomic_text(meta, json.dumps(m, ensure_ascii=False))
     root = folder.parent / "root_meta_info.json"
     if root.exists() and not capcut_running(max_age=1.0):  # CapCut owns the project list while it runs
         r = json.loads(root.read_text(encoding="utf-8"))
         for e in r.get("all_draft_store", []):
-            if e.get("draft_fold_path") == str(folder):
+            if Path(e.get("draft_fold_path") or ".") == folder:
                 e["tm_duration"] = duration
                 e["tm_draft_modified"] = t
-        root.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        _atomic_text(root, json.dumps(r, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------- new draft
@@ -4070,6 +4118,10 @@ def create_draft(root: Path, name: str, width: int, height: int, fps: float) -> 
     ensure_closed()
     if not name.strip() or "/" in name:
         raise WriteError("Draft name must be non-empty and contain no '/'.")
+    if WINDOWS and (Path(name).name != name or name in (".", "..") or name.endswith((" ", "."))
+                    or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or Path(name).is_reserved()):
+        raise WriteError("Invalid Windows project name.")
+    BACKUPS.mkdir(parents=True, exist_ok=True)
     folder = root / name
     if folder.exists():
         raise WriteError(f"A draft folder named '{name}' already exists. Choose another name.")
@@ -4077,14 +4129,18 @@ def create_draft(root: Path, name: str, width: int, height: int, fps: float) -> 
     timeline_id, project_id, draft_id = new_id(), new_id(), new_id()
 
     info = _tpl("skeleton_info")
+    if WINDOWS:
+        for key in ("platform", "last_modified_platform"):
+            info[key] = dict(os="windows", app_source="cc", app_id=359289, app_version="9.8.0",
+                             os_version="", device_id="", hard_disk_id="", mac_address="")
     info.update(id=timeline_id, name="", duration=0, fps=float(fps), create_time=t // US, update_time=t // US)
     info["canvas_config"] = {"ratio": _ratio(width, height), "width": width, "height": height, "background": None}
     blob = json.dumps(info, ensure_ascii=False, separators=(",", ":"))
 
     tdir = folder / "Timelines" / timeline_id
     tdir.mkdir(parents=True)
-    (folder / "draft_info.json").write_text(blob, encoding="utf-8")
-    (tdir / "draft_info.json").write_text(blob, encoding="utf-8")
+    (draft_file(folder)).write_text(blob, encoding="utf-8")
+    (draft_file(tdir)).write_text(blob, encoding="utf-8")
     (folder / "Timelines" / "project.json").write_text(json.dumps({
         "config": {"color_space": -1, "hdr_vivid": False, "mixed_track_mode_on": False,
                    "render_index_track_mode_on": False, "use_float_render": True},
@@ -4096,11 +4152,11 @@ def create_draft(root: Path, name: str, width: int, height: int, fps: float) -> 
         "dockItems": [{"dockIndex": 0, "ratio": 1, "timelineIds": [timeline_id], "timelineNames": ["Timeline 01"]}],
         "layoutOrientation": 1}, separators=(",", ":")), encoding="utf-8")
     (folder / "draft_settings").write_text(
-        f"[General]\ncloud_last_modify_platform=mac\ndraft_create_time={t // US}\n"
+        f"[General]\ncloud_last_modify_platform={'windows' if WINDOWS else 'mac'}\ndraft_create_time={t // US}\n"
         f"draft_last_edit_time={t // US}\nreal_edit_keys=0\nreal_edit_seconds=0\n", encoding="utf-8")
 
     meta = _tpl("skeleton_meta")
-    meta.update(draft_id=draft_id, draft_name=name, draft_fold_path=str(folder), draft_root_path=str(root),
+    meta.update(draft_id=draft_id, draft_name=name, draft_fold_path=_fold(folder), draft_root_path=_fold(root),
                 draft_cover="", tm_draft_create=t, tm_draft_modified=t, tm_duration=0,
                 draft_timeline_materials_size_=0)
     (folder / "draft_meta_info.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
@@ -4110,18 +4166,36 @@ def create_draft(root: Path, name: str, width: int, height: int, fps: float) -> 
         r = json.loads(rootf.read_text(encoding="utf-8"))
         shutil.copy2(rootf, BACKUPS / f"root_meta_info.{time.strftime('%Y%m%d-%H%M%S')}.json")
         _prune_root_backups()
-        entry = copy.deepcopy(r["all_draft_store"][0]) if r.get("all_draft_store") else {}
-        entry.update(draft_id=draft_id, draft_name=name, draft_fold_path=str(folder),
-                     draft_json_file=str(folder / "draft_info.json"), draft_root_path=str(root),
+        entry = copy.deepcopy(r["all_draft_store"][0]) if not WINDOWS and r.get("all_draft_store") else {}
+        entry.update(draft_id=draft_id, draft_name=name, draft_fold_path=_fold(folder),
+                     draft_json_file=_json_file_s(folder), draft_root_path=_fold(root),
                      draft_cover="", draft_timeline_materials_size=0, tm_draft_create=t,
                      tm_draft_modified=t, tm_duration=0, draft_is_invisible=False)
         # a folder deleted outside CapCut can leave a stale row with the same path: drop it so the list has one
-        r["all_draft_store"] = [e for e in r.get("all_draft_store", []) if e.get("draft_fold_path") != str(folder)]
+        r["all_draft_store"] = [e for e in r.get("all_draft_store", [])
+                                if not _same_fold(e.get("draft_fold_path"), folder)]
         r["all_draft_store"].insert(0, entry)
         if isinstance(r.get("draft_ids"), int):
             r["draft_ids"] += 1
-        rootf.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        _atomic_text(rootf, json.dumps(r, ensure_ascii=False))
     return folder
+
+
+def _fold(p: Path) -> str:
+    """A project folder as CapCut stores it in root_meta_info.json (Windows: C:/Users/... with forward slashes)."""
+    return cpaths.draft_path(p)
+
+
+def _json_file_s(folder: Path) -> str:
+    return _fold(folder) + ("\\" if WINDOWS else "/") + draft_file(folder).name
+
+
+def _same_fold(stored: Any, folder: Path) -> bool:
+    if not stored:
+        return False
+    if WINDOWS:
+        return str(stored).replace("\\", "/").rstrip("/").casefold() == _fold(folder).rstrip("/").casefold()
+    return stored == str(folder)
 
 
 def bump_draft(folder: Path) -> None:
@@ -4133,18 +4207,18 @@ def bump_draft(folder: Path) -> None:
     shutil.copy2(rootf, BACKUPS / f"root_meta_info.{time.strftime('%Y%m%d-%H%M%S')}.json")
     _prune_root_backups()
     rows = r.get("all_draft_store", [])
-    mine = [e for e in rows if e.get("draft_fold_path") == str(folder)]
+    mine = [e for e in rows if _same_fold(e.get("draft_fold_path"), folder)]
     if not mine:
         raise WriteError(f"'{folder.name}' is not in CapCut's project list.")
     for e in mine:
         e["tm_draft_modified"] = t
-    r["all_draft_store"] = mine + [e for e in rows if e.get("draft_fold_path") != str(folder)]
-    rootf.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    r["all_draft_store"] = mine + [e for e in rows if not _same_fold(e.get("draft_fold_path"), folder)]
+    _atomic_text(rootf, json.dumps(r, ensure_ascii=False))
     meta = folder / "draft_meta_info.json"
     if meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
         m["tm_draft_modified"] = t
-        meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        _atomic_text(meta, json.dumps(m, ensure_ascii=False))
 
 
 def _root_rows(root: Path) -> tuple[Path, dict[str, Any]]:
@@ -4162,8 +4236,16 @@ def _repath(dest: Path, old_s: str, new_s: str) -> None:
             txt = f.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue  # encrypted / binary drafts keep their bytes
-        if old_s + "/" in txt or old_s + '"' in txt:
-            f.write_text(txt.replace(old_s + "/", new_s + "/").replace(old_s + '"', new_s + '"'), encoding="utf-8")
+        pairs = [(old_s, new_s)]
+        if WINDOWS:  # CapCut on Windows stores C:/Users/... ; JSON-escaped backslashes are a second form
+            pairs += [(old_s.replace("\\", "/"), new_s.replace("\\", "/")),
+                      (old_s.replace("\\", "\\\\"), new_s.replace("\\", "\\\\"))]
+        new_txt = txt
+        for o, n in pairs:
+            for tail in ("/", '"', "\\"):
+                new_txt = new_txt.replace(o + tail, n + tail)
+        if new_txt != txt:
+            f.write_text(new_txt, encoding="utf-8")
 
 
 def rename_draft(folder: Path, new_name: str) -> dict[str, Any]:
@@ -4174,12 +4256,14 @@ def rename_draft(folder: Path, new_name: str) -> dict[str, Any]:
     new_name = new_name.strip()
     if not new_name or "/" in new_name or new_name.startswith("."):
         raise WriteError("New name must be non-empty, contain no '/' and not start with '.'.")
+    if WINDOWS and (re.search(r'[<>:"/\\|?*\x00-\x1f]', new_name) or new_name.endswith((" ", "."))):
+        raise WriteError("Invalid Windows project name.")
     root = folder.parent
     dest = root / new_name
     if dest.exists() and dest != folder:
         raise WriteError(f"A folder named '{new_name}' already exists.")
     rootf, r = _root_rows(root)
-    rows = [e for e in r.get("all_draft_store", []) if e.get("draft_fold_path") == str(folder)]
+    rows = [e for e in r.get("all_draft_store", []) if _same_fold(e.get("draft_fold_path"), folder)]
     if not rows:
         raise WriteError(f"'{folder.name}' is not in CapCut's project list.")
     old = rows[0].get("draft_name")
@@ -4192,15 +4276,15 @@ def rename_draft(folder: Path, new_name: str) -> dict[str, Any]:
         folder.rename(dest)
         _repath(dest, str(folder), str(dest))
     for e in rows:
-        e.update(draft_name=new_name, draft_fold_path=str(dest), draft_json_file=str(dest / "draft_info.json"))
+        e.update(draft_name=new_name, draft_fold_path=_fold(dest), draft_json_file=_json_file_s(dest))
         if e.get("draft_cover"):
-            e["draft_cover"] = str(dest / Path(e["draft_cover"]).name)
-    rootf.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+            e["draft_cover"] = _fold(dest / Path(e["draft_cover"].replace("\\", "/")).name)
+    _atomic_text(rootf, json.dumps(r, ensure_ascii=False))
     meta = dest / "draft_meta_info.json"
     if meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
-        m.update(draft_name=new_name, draft_fold_path=str(dest))
-        meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        m.update(draft_name=new_name, draft_fold_path=_fold(dest))
+        _atomic_text(meta, json.dumps(m, ensure_ascii=False))
     return {"renamed": old, "to": new_name, "folder": dest.name}
 
 
@@ -4211,7 +4295,7 @@ def duplicate_draft(folder: Path, new_name: str | None) -> dict[str, Any]:
     root = folder.parent
     rootf, r = _root_rows(root)
     rows = r.get("all_draft_store", [])
-    src = next((e for e in rows if e.get("draft_fold_path") == str(folder)), None)
+    src = next((e for e in rows if _same_fold(e.get("draft_fold_path"), folder)), None)
     if not src:
         raise WriteError(f"'{folder.name}' is not in CapCut's project list.")
     name = (new_name or f"{src.get('draft_name') or folder.name}-copy").strip()
@@ -4228,19 +4312,19 @@ def duplicate_draft(folder: Path, new_name: str | None) -> dict[str, Any]:
     meta = dest / "draft_meta_info.json"
     if meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
-        m.update(draft_id=did, draft_name=name, draft_fold_path=new_s, draft_root_path=str(root),
+        m.update(draft_id=did, draft_name=name, draft_fold_path=_fold(dest), draft_root_path=_fold(root),
                  tm_draft_create=t, tm_draft_modified=t, tm_draft_removed=0)
         if m.get("draft_cover"):
             m["draft_cover"] = "draft_cover.jpg"
-        meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        _atomic_text(meta, json.dumps(m, ensure_ascii=False))
     e = copy.deepcopy(src)
-    e.update(draft_id=did, draft_name=name, draft_fold_path=new_s, draft_json_file=str(dest / "draft_info.json"),
-             draft_root_path=str(root), tm_draft_create=t, tm_draft_modified=t, tm_draft_removed=0,
-             draft_cover=str(dest / "draft_cover.jpg") if (dest / "draft_cover.jpg").exists() else "")
+    e.update(draft_id=did, draft_name=name, draft_fold_path=_fold(dest), draft_json_file=_json_file_s(dest),
+             draft_root_path=_fold(root), tm_draft_create=t, tm_draft_modified=t, tm_draft_removed=0,
+             draft_cover=_fold(dest / "draft_cover.jpg") if (dest / "draft_cover.jpg").exists() else "")
     r["all_draft_store"] = [e] + rows
     if isinstance(r.get("draft_ids"), int):
         r["draft_ids"] += 1
-    rootf.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    _atomic_text(rootf, json.dumps(r, ensure_ascii=False))
     return {"duplicated": src.get("draft_name"), "as": name, "folder": new_s}
 
 
@@ -4251,17 +4335,17 @@ def trash_draft(folder: Path) -> dict[str, Any]:
     ensure_closed()
     rootf, r = _root_rows(folder.parent)
     rows = r.get("all_draft_store", [])
-    gone = [e for e in rows if e.get("draft_fold_path") == str(folder)]
+    gone = [e for e in rows if _same_fold(e.get("draft_fold_path"), folder)]
     if not gone:
         raise WriteError(f"'{folder.name}' is not in CapCut's project list.")
     keep = BACKUPS / f"removed_row.{folder.name}.{time.strftime('%Y%m%d-%H%M%S')}.json"
     keep.write_text(json.dumps(gone, ensure_ascii=False), encoding="utf-8")
-    res = subprocess.run(["/usr/bin/osascript", "-e",
-                          f'tell application "Finder" to delete POSIX file "{folder}"'], capture_output=True, text=True)
-    if res.returncode != 0:
-        raise WriteError(f"Finder could not move the folder to the Trash: {res.stderr.strip()[:200]}")
-    r["all_draft_store"] = [e for e in rows if e.get("draft_fold_path") != str(folder)]
-    rootf.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    try:
+        cpaths.move_to_trash(folder)
+    except OSError as exc:
+        raise WriteError(str(exc)) from exc
+    r["all_draft_store"] = [e for e in rows if not _same_fold(e.get("draft_fold_path"), folder)]
+    _atomic_text(rootf, json.dumps(r, ensure_ascii=False))
     return {"trashed": gone[0].get("draft_name"), "folder_in_trash": folder.name, "row_backup": str(keep)}
 
 
@@ -4280,7 +4364,7 @@ def restore_backup(folder: Path, backup_name: str | None) -> str:
         raise WriteError(f"Backup '{name}' not found. Available: {', '.join(names[:10])}")
     d = Draft(folder)
     d.save()  # backs up the current state first, so the restore itself can be undone
-    data = json.loads((BACKUPS / folder.name / name).read_text(encoding="utf-8"))
+    data = json.loads((BACKUPS / folder.name / name).read_text(encoding="utf-8-sig"))
     d.data = data
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     d.info_path.write_text(blob, encoding="utf-8")

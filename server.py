@@ -52,12 +52,9 @@ import capcut_layers as clayers
 import capcut_exportplan as cxp
 import capcut_timelines as ctim
 
-DRAFT_ROOT = Path(
-    os.environ.get(
-        "CAPCUT_DRAFT_ROOT",
-        Path.home() / "Movies/CapCut/User Data/Projects/com.lveditor.draft",
-    )
-)
+import capcut_paths as cpaths
+
+DRAFT_ROOT = cpaths.DRAFT_ROOT
 US = 1_000_000
 
 mcp = MCPServer("capcut_mcp")
@@ -86,7 +83,7 @@ def _ts(us: int | None) -> str | None:
 def _is_encrypted(path: Path) -> bool:
     try:
         with open(path, "rb") as f:
-            return f.read(1) != b"{"
+            return not f.read(64).removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{")
     except OSError:
         return False
 
@@ -97,9 +94,9 @@ def _root_entries() -> list[dict[str, Any]]:
         return json.loads(meta.read_text(encoding="utf-8")).get("all_draft_store", [])
     # Fallback: scan folders
     return [
-        {"draft_name": p.name, "draft_fold_path": str(p), "draft_json_file": str(p / "draft_info.json")}
+        {"draft_name": p.name, "draft_fold_path": str(p), "draft_json_file": str(cw.draft_file(p))}
         for p in DRAFT_ROOT.iterdir()
-        if (p / "draft_info.json").exists()
+        if (p / cpaths.DRAFT_JSON).exists()
     ]
 
 
@@ -120,7 +117,7 @@ def _resolve(draft: str) -> Path:
 
 def _load(draft: str) -> tuple[Path, dict[str, Any]]:
     folder = _resolve(draft)
-    f = folder / "draft_info.json"
+    f = cw.draft_file(folder)
     if not f.exists():
         raise DraftError(f"{folder.name} has no draft_info.json.")
     if _is_encrypted(f):
@@ -128,7 +125,7 @@ def _load(draft: str) -> tuple[Path, dict[str, Any]]:
             f"Draft '{folder.name}' is encrypted by CapCut and cannot be read. "
             "Only unencrypted drafts are supported."
         )
-    return folder, json.loads(f.read_text(encoding="utf-8"))
+    return folder, json.loads(f.read_text(encoding="utf-8-sig"))
 
 
 def _material_index(d: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
@@ -208,7 +205,7 @@ def _track_ref(draft: str, ref: int | str, allow_new: bool = False) -> int | str
     if isinstance(ref, int) or (isinstance(ref, str) and re.fullmatch(r"-?\d+", ref.strip())):
         return int(ref)
     tracks = _BATCH["d"].tracks if _BATCH else json.loads(
-        (_resolve(draft) / "draft_info.json").read_text(encoding="utf-8")).get("tracks", [])
+        (cw.draft_file(_resolve(draft))).read_text(encoding="utf-8")).get("tracks", [])
     q = ref.strip()
     hit = [i for i, t in enumerate(tracks) if t.get("id") == q]
     if not hit:
@@ -351,12 +348,12 @@ def _source_records(folder: Path):
 
     project_file = folder / "Timelines" / "project.json"
     signature = {p: _source_stamp(p) for p in
-                 (project_file, folder / "draft_info.json", folder / "draft_meta_info.json")}
+                 (project_file, cw.draft_file(folder), folder / "draft_meta_info.json")}
     rows, skipped = [], []
     used = set()
     incomplete = False
     main_id, main_name = ctim.active_timeline_id(folder)
-    timelines = [(main_id, main_name or "Timeline 01", folder / "draft_info.json")]
+    timelines = [(main_id, main_name or "Timeline 01", cw.draft_file(folder))]
     timelines.extend(ctim.secondary_timeline_paths(folder))
     # Watch declared secondary files even if one has not reached disk yet.
     try:
@@ -1251,11 +1248,11 @@ def capcut_create_timeline(draft: str, name: str = "", width: int | None = None,
         cw.ensure_closed(folder)
         other = clock.other_writer(folder)
         with clock.draft_lock(folder).hold(f"create_timeline on {folder.name}", 60):
-            before = _lint(json.loads((folder / "draft_info.json").read_text(encoding="utf-8"))) if switch else None
+            before = _lint(json.loads((cw.draft_file(folder)).read_text(encoding="utf-8"))) if switch else None
             out = ctim.create_timeline(folder, name, width, height, fps, copy_from, switch)
             clock.note_write(folder, "capcut_create_timeline")
             if switch and before is not None:
-                _lint_warn(out, before, json.loads((folder / "draft_info.json").read_text(encoding="utf-8")))
+                _lint_warn(out, before, json.loads((cw.draft_file(folder)).read_text(encoding="utf-8")))
             if other:
                 out["warning"] = (f"Another Claude session (pid {other['pid']}) also edited this draft "
                                   f"{other['seconds_ago']} s ago; check that the two sets of edits fit together.")
@@ -1331,7 +1328,7 @@ def capcut_delete_timeline(draft: str, timeline: str) -> dict[str, Any]:
 
 def _meta_name(folder: Path) -> str:
     for e in _root_entries():
-        if e.get("draft_fold_path") == str(folder):
+        if cw._same_fold(e.get("draft_fold_path"), folder):
             return e.get("draft_name", "")
     return ""
 
@@ -3004,7 +3001,7 @@ def capcut_track_object(
 
 
 def _canvas_wh(draft: str) -> tuple[int, int]:
-    cv = (json.loads((_resolve(draft) / "draft_info.json").read_text(encoding="utf-8")).get("canvas_config") or {})
+    cv = (json.loads((cw.draft_file(_resolve(draft))).read_text(encoding="utf-8")).get("canvas_config") or {})
     return int(cv.get("width") or 1080), int(cv.get("height") or 1920)
 
 
@@ -4636,7 +4633,7 @@ def _preview_project(draft: str | None, switch: bool, auto_relink: bool = False,
             cui.dismiss_popups(max_rounds=2)
     if not cur:
         raise cui.UIError("No project is open in CapCut; pass draft=... or use capcut_open_project.")
-    info = json.loads((Path(cur) / "draft_info.json").read_text(encoding="utf-8"))
+    info = json.loads(cw.draft_file(Path(cur)).read_text(encoding="utf-8-sig"))
     cv = info.get("canvas_config") or {}
     aspect = float(cv.get("width") or 1080) / float(cv.get("height") or 1920)
     return cur, float(info.get("fps") or 30), aspect
@@ -4683,7 +4680,7 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
         rows = (len(times_s) + cols - 1) // cols
         sheet = PILImage.new("RGB", (cols * tw + (cols - 1) * 4, rows * th + (rows - 1) * 4), (20, 20, 20))
         try:
-            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", max(14, tw // 22))
+            font = cpaths.ui_font(max(14, tw // 22))
         except OSError:
             font = ImageFont.load_default()
         frames, uncropped = [], 0
@@ -5588,7 +5585,7 @@ def capcut_validate(draft: str, refresh_profile: bool = False) -> dict[str, Any]
     """
     try:
         folder = _resolve(draft)
-        data = json.loads((folder / "draft_info.json").read_text(encoding="utf-8"))
+        data = json.loads((cw.draft_file(folder)).read_text(encoding="utf-8"))
     except (DraftError, OSError, ValueError) as e:
         return {"error": str(e)}
     res = cval.validate(data, build=refresh_profile)
@@ -5621,7 +5618,7 @@ def capcut_open_and_watch(draft: str, seconds: float = 90.0, scrub: bool = True,
         folder = _resolve(draft)
     except DraftError as e:
         return {"error": str(e)}
-    lint = cval.validate(json.loads((folder / "draft_info.json").read_text(encoding="utf-8")))
+    lint = cval.validate(json.loads((cw.draft_file(folder)).read_text(encoding="utf-8")))
     t0 = time.monotonic()
     try:
         open_res = _open_in_editor(folder, switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups)
@@ -5630,7 +5627,7 @@ def capcut_open_and_watch(draft: str, seconds: float = 90.0, scrub: bool = True,
             return {"stable": False, "quit_after_s": round(time.monotonic() - t0, 1), "while": "opening",
                     "detail": str(e), "lint": lint}
         return {"error": str(e)}
-    info = json.loads((folder / "draft_info.json").read_text(encoding="utf-8"))
+    info = json.loads((cw.draft_file(folder)).read_text(encoding="utf-8"))
     fps = float(info.get("fps") or 30)
     dur = int(info.get("duration") or 0) / 1e6
     times = [dur * f for f in (0.05, 0.25, 0.5, 0.75, 0.95, 0.15, 0.35, 0.6, 0.85)] if dur > 0 else []
@@ -5884,7 +5881,7 @@ def capcut_export_audio(
         data, tl_meta = ctim.resolve_timeline_info(folder, timeline)
         d = cw.Draft.__new__(cw.Draft)
         d.folder = folder
-        d.info_path = folder / "draft_info.json"
+        d.info_path = cw.draft_file(folder)
         d.data = data
         res = cacheck.export_audio(
             d, output_path, stem=stem, fmt=format, sample_rate=sample_rate, kinds=kinds, overwrite=overwrite

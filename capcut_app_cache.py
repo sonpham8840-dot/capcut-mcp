@@ -13,6 +13,7 @@ from pathlib import Path
 
 import capcut_lock as lock
 from capcut_timelines import _write_json_atomic
+import capcut_paths as cpaths
 
 MIN_AGE_S = 30 * 86400
 INTERVAL_S = 86400
@@ -36,6 +37,9 @@ def status(mcp_cache: Path) -> dict:
 
 
 def _closed() -> bool:
+    if os.name == "nt":
+        import capcut_paths as cpaths
+        return not cpaths.capcut_pids()
     # pgrep treats exit 1 as no matching processes. Other errors must block cleanup.
     return subprocess.run(["/usr/bin/pgrep", "-x", "CapCut"], capture_output=True,
                           timeout=5).returncode == 1
@@ -51,7 +55,7 @@ def _references(drafts: Path, keys: set[bytes]) -> tuple[set[bytes], int]:
             blob = path.read_bytes()
         except FileNotFoundError:
             continue
-        if path.name in ("draft_info.json", "draft_meta_info.json") and not blob.lstrip().startswith(b"{"):
+        if path.name in ("draft_info.json", "draft_content.json", "draft_meta_info.json") and not blob.lstrip().startswith(b"{"):
             unreadable += 1
         for match in _REFERENCES.finditer(blob):
             value = match[0].lower()
@@ -125,7 +129,7 @@ def sweep(cache_root: Path, drafts: Path, *, dry_run: bool = True) -> dict:
                 if any(s.st_mtime >= cutoff or s.st_nlink != 1 or not stat.S_ISREG(s.st_mode) for s in stats):
                     continue
                 entries.append((group, path, key.encode("ascii"), _stamp(root_stat),
-                                list(zip(files, map(_stamp, stats))), sum(s.st_blocks * 512 for s in stats)))
+                                list(zip(files, map(_stamp, stats))), sum(cpaths.disk_bytes(s) for s in stats)))
             except FileNotFoundError:
                 continue
     keys = {entry[2] for entry in entries}

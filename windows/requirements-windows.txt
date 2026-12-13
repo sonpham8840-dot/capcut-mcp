@@ -1,1 +1,15 @@
 mcp==2.3.0
+numpy>=2,<3
+pillow>=11
+fonttools>=4
+psutil>=6
+uiautomation>=2.0.20
+comtypes>=1.4
+pywin32>=306
+# Windows' own face detector (layout / safe-zone checks), same versions as each other
+winrt-runtime==4.2.1
+winrt-Windows.Foundation==4!10.0.28000.3231
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231
+winrt-Windows.Graphics.Imaging==4!10.0.28000.3231
+winrt-Windows.Media.FaceAnalysis==4!10.0.28000.3231
+winrt-Windows.Storage.Streams==4!10.0.28000.3231

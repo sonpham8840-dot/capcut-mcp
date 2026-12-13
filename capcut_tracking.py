@@ -133,7 +133,7 @@ def track_path(d: cw.Draft, seg: dict[str, Any], *, point: list[float] | None = 
     if not point and not box:
         raise TrackError("Say where the object is: point [x, y] or box [x1, y1, x2, y2] (canvas -1..1, y up).")
     if not cw.TRACKER_PY.exists():
-        raise TrackError(f"Tracker environment missing ({cw.TRACKER_PY.parent.parent}); see USAGE.md.")
+        raise TrackError(f"Tracker environment missing ({cw.TRACKER_PY.parent.parent}); " + ("run windows\\setup-tracker.ps1." if cw.WINDOWS else "see USAGE.md."))
     ot = seg["target_timerange"]
     at_us = ot["start"] if at_s is None else int(round(at_s * US))
     if not ot["start"] <= at_us < ot["start"] + ot["duration"]:

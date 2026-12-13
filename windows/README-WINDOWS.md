@@ -1,6 +1,6 @@
 # CapCut MCP cho Windows x64
 
-Server chạy qua stdio. MCP client sẽ mở tiến trình khi kết nối. Bản này chỉ đọc, không thay đổi project hoặc điều khiển giao diện CapCut.
+Server chạy qua stdio. MCP client sẽ mở tiến trình khi kết nối. Bản Windows có đủ bộ công cụ của bản macOS (155 tool): đọc và sửa draft, mở project, xem frame, xuất video bằng chính CapCut, phụ đề tự động bằng Whisper, theo dõi vật thể bằng SAM 2.1, kiểm tra vùng an toàn có nhận diện khuôn mặt, đóng gói và chuyển project. Ngoài ra có các tool riêng điều khiển giao diện CapCut bằng phím, lăn chuột và click thật.
 
 ## Chạy bản ZIP
 
@@ -14,25 +14,49 @@ Server chạy qua stdio. MCP client sẽ mở tiến trình khi kết nối. B�
 3. Ghép mục `capcut-windows` trong `mcp.windows.json` vào `mcpServers` của client. Nếu client nhận đường dẫn lệnh trực tiếp, chọn `CapCut-MCP-Windows.exe` và để trống đối số. Chạy lại script nếu di chuyển thư mục.
 4. Kết nối lại và gọi `capcut_windows_status`, sau đó gọi `capcut_list_drafts`.
 
-Mặc định server tìm trong `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft`, sau đó thử Documents. Có thể truyền thêm `-DraftRoot 'D:\CapCut\Projects\com.lveditor.draft'` cho script. Để kiểm tra video, thêm ffmpeg và ffprobe vào PATH hoặc truyền `-FFmpegDir 'D:\ffmpeg\bin'` cho configure.ps1. File cấu hình chứa đường dẫn riêng của máy, không chia sẻ công khai.
+Mặc định server tìm trong `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft`, sau đó thử Documents. Có thể truyền thêm `-DraftRoot 'D:\CapCut\Projects\com.lveditor.draft'` cho script. Server tự dùng ffmpeg/ffprobe đi kèm CapCut nếu PATH chưa có. File cấu hình chứa đường dẫn riêng của máy, không chia sẻ công khai.
+
+### Thành phần tuỳ chọn
+
+- **Phụ đề, tìm câu, tìm lỗi nói** (`capcut_auto_captions`, `capcut_find_takes`, `capcut_find_words`, `capcut_find_stumbles`, `capcut_transcribe_folder`, `capcut_transcript_words`): cần [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`). Lần gọi đầu uv tự tải faster-whisper và thư viện CUDA (khoảng 1 GB), model tải khi dùng lần đầu. Có card NVIDIA thì chạy GPU, không thì chạy CPU. Không gửi âm thanh lên mạng.
+- **Theo dõi vật thể** (`capcut_track_object`, brush mask có tracking): chạy một lần `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-tracker.ps1` (torch CUDA + transformers, khoảng 3 GB, vào `%LOCALAPPDATA%\CapCutMCP\venv-tracker`).
+- **Nhận diện khuôn mặt** cho kiểm tra bố cục dùng bộ nhận diện có sẵn của Windows (`Windows.Media.FaceAnalysis`), không cần cài thêm.
 
 ## Chạy từ mã nguồn và build
 
-Giữ nguyên cấu trúc repo vì server dùng chung capcut_writer.py và capcut_review.py ở thư mục gốc. Cài Python 3.11+ x64 (đã thử Python 3.12 trên Windows 11). Từ thư mục windows chạy các lệnh sau.
+Giữ nguyên cấu trúc repo vì server dùng chung mã ở thư mục gốc (server.py và các module capcut_*). Cài Python 3.11+ x64 (đã thử Python 3.12 trên Windows 11). Từ thư mục windows chạy các lệnh sau.
 
 ~~~powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ~~~
 
-Setup tạo .venv, kiểm thử bằng project giả và sinh cấu hình chạy Python. Build đóng gói EXE, kiểm thử qua MCP stdio rồi tạo `dist\CapCut-MCP-Windows-x64.zip`. Test video chạy khi có cả FFmpeg và ffprobe trong PATH.
+Setup tạo .venv, kiểm thử bằng project giả và sinh cấu hình chạy Python. Build đóng gói EXE, kiểm thử qua MCP stdio rồi tạo `dist\CapCut-MCP-Windows-x64.zip`. Phần kiểm thử ghi draft chỉ chạy khi CapCut đang đóng.
 
-## 12 công cụ
+## Khác biệt so với macOS
 
-- Kiểm tra máy và project bằng `capcut_windows_status`, `capcut_list_drafts`, `capcut_get_draft`.
-- Đọc và so sánh timeline bằng `capcut_list_timelines`, `capcut_list_segments`, `capcut_list_markers`, `capcut_compare_timelines`.
-- Tìm nguồn và kiểm tra media bằng `capcut_list_media`, `capcut_list_media_bin`, `capcut_find_source`.
-- Dùng `capcut_get_srt` với `{"draft":"Demo","track":1}` để lấy chuỗi SRT từ track số 1 (đếm từ 0). Bỏ track để lấy mọi đoạn chữ hiện, kể cả tiêu đề. Khi has_more là true, tăng offset theo limit (mặc định 200) rồi nối các chuỗi srt. Công cụ không ghi file.
-- Dùng `capcut_check_render` với đường dẫn video để kiểm tra kích thước, FPS, thời lượng, đoạn đen và âm thanh.
+CapCut cho Windows (10.0, Qt) không mở cây accessibility cho phần mềm khác, nên lớp giao diện `capcut_ui_win.py` thay cho CapCutHelper.app theo cách sau, không dùng OCR:
 
-Hỗ trợ draft_info.json hoặc draft_content.json có tracks và materials dạng JSON tương thích. Không hỗ trợ draft mã hóa, ghi timeline, preview hoặc bấm Export. Script probe_windows.py có thể thu ảnh màn hình và dữ liệu project riêng tư, không cần chạy khi cài server.
+- **Nhận cửa sổ**: tên lớp QML qua UI Automation (`HomeWindow`, `MainWindow`, `ExportWindow`...). Hộp thoại lạ được đóng bằng Escape hoặc nút đóng cửa sổ, không bao giờ bấm nút bên trong. `click_button` của `capcut_dismiss_popups` không dùng được.
+- **Project đang mở**: CapCut giữ khoá file `<draft>\.locked`; server kiểm tra khoá này (khoảng 2 ms). Project đang mở trong CapCut thì chỉ đọc; các project khác sửa được khi CapCut vẫn chạy. Tạo, đổi tên, nhân bản, xoá project vẫn cần đóng CapCut.
+- **Mở project**: tìm ô project trên màn hình Home bằng điểm ảnh theo thứ tự trong `root_meta_info.json`, click, rồi xác nhận qua `.locked`. Nếu ô không hiện, server đóng CapCut, đẩy project lên đầu danh sách rồi mở lại (giống macOS).
+- **Đóng/thoát**: gửi lệnh đóng cửa sổ như nút X (CapCut tự lưu). Không bao giờ kill tiến trình.
+- **Timecode và tua chính xác**: server tự học hình các chữ số của timecode ngay trong CapCut (lần đầu khoảng 13 s, lưu ở `%TEMP%\capcut-mcp-ui\tc_glyphs.json`), sau đó đọc timecode từ điểm ảnh. `capcut_preview_frame` / `capcut_preview_grid` tua đúng từng frame bằng phím tắt và click thước thời gian.
+- **Xuất video**: CapCut lưu lựa chọn trong hộp Export tại registry `HKCU\Software\Bytedance\CapCut\Modules\Export` và đọc lại khi mở hộp thoại. Server đọc thư mục xuất từ đó; nếu bạn yêu cầu độ phân giải, bitrate, codec hoặc định dạng khác với lần xuất trước, server ghi giá trị mới vào đúng các khoá này (như khi bạn chọn trong hộp thoại) trước khi mở Export. FPS luôn theo project. Sau đó server gõ tên tạm, bấm Export, chờ file ghi xong, đóng màn hình chia sẻ (không bấm Share) và chuyển file đến nơi yêu cầu.
+- **Phím tắt**: dùng bộ phím mặc định của CapCut (Ctrl+E xuất, Shift+Z vừa khung timeline, Home/End, mũi tên). Nếu bạn đổi phím tắt trong CapCut, các tool giao diện có thể không chạy đúng.
+- `capcut_export_basic`: bản render nhanh bằng FFmpeg không cần CapCut (chỉ cắt ghép, âm thanh, chữ đơn giản) để xem nháp.
+
+## Điều khiển giao diện CapCut bằng phím và chuột
+
+Tương đương CapCutHelper.app trên macOS, nằm trong `input_windows.py` (SendInput, không cần quyền riêng):
+
+- `capcut_ui_status`: các cửa sổ CapCut, màn hình hiện tại (home/editor), project đang mở, hộp thoại, app đang ở trước, và các vùng `window`, `toolbar`, `media`, `library_categories`, `player`, `properties`, `timeline` (tỉ lệ 0..1 của cửa sổ chính).
+- `capcut_ui_screenshot`: chụp cửa sổ chính, kể cả khi bị che, có thể cắt theo vùng.
+- `capcut_ui_scroll`: lăn chuột thật tại một vùng hoặc điểm. 100 point = 1 nấc. `modifiers:"ctrl"` để zoom timeline, `"shift"` để cuộn ngang.
+- `capcut_ui_key`: phím tắt như `space`, `left`/`right` (1 frame), `ctrl+b`, `ctrl+z`, `delete`, có `repeat`. `cmd` của macOS được gửi thành `ctrl`. Phím Windows bị chặn.
+- `capcut_ui_type`: gõ Unicode (cả tiếng Việt) vào ô đang focus.
+- `capcut_ui_click`: click/double-click/chuột phải thật tại điểm (tỉ lệ cửa sổ).
+
+Mỗi lệnh đưa CapCut lên trước, kiểm tra CapCut vẫn ở foreground trước từng nhóm sự kiện (nếu app khác chiếm focus thì dừng, không gửi tiếp), luôn nhả phím bổ trợ, trả con trỏ chuột về chỗ cũ và mặc định trả focus về app trước đó. Không di chuột trong lúc lệnh chạy. Nếu CapCut chạy bằng quyền admin thì server cũng phải chạy bằng quyền admin, nếu không Windows chặn input.
+
+Hỗ trợ draft_content.json (Windows) hoặc draft_info.json (macOS) dạng JSON; không sửa được draft mã hoá. Script probe_windows.py có thể thu ảnh màn hình và dữ liệu project riêng tư, không cần chạy khi cài server.

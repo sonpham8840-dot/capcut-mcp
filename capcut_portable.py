@@ -164,13 +164,13 @@ def import_package(package: Path, root: Path, name: str | None, allow_missing: b
         shutil.copytree(source, stage / source_name)
         (stage / SETTINGS).unlink(missing_ok=True)
         imported_source = dest / source_name
-        _rewrite_json(stage, {DRAFT_TOKEN: str(dest), SOURCE_TOKEN: str(imported_source)})
-        info = collect._read(stage / "draft_info.json")
+        _rewrite_json(stage, {DRAFT_TOKEN: cw._fold(dest), SOURCE_TOKEN: cw._fold(imported_source)})
+        info = collect._read(cw.draft_file(stage))
         meta_path = stage / "draft_meta_info.json"
         meta = collect._read(meta_path) if meta_path.exists() else cw._tpl("skeleton_meta")
         stamp, draft_id = cw.now_us(), cw.new_id()
-        common = {"draft_id": draft_id, "draft_name": name, "draft_fold_path": str(dest),
-                  "draft_root_path": str(root), "tm_duration": info.get("duration") or 0,
+        common = {"draft_id": draft_id, "draft_name": name, "draft_fold_path": cw._fold(dest),
+                  "draft_root_path": cw._fold(root), "tm_duration": info.get("duration") or 0,
                   "tm_draft_create": stamp, "tm_draft_modified": stamp, "tm_draft_removed": 0}
         cover = (stage / "draft_cover.jpg").is_file()
         meta.update(common, draft_cover="draft_cover.jpg" if cover else "")
@@ -180,11 +180,11 @@ def import_package(package: Path, root: Path, name: str | None, allow_missing: b
             root_file, registry = cw._root_rows(root)
         else:
             registry = {"all_draft_store": []}
-        row = {**common, "draft_json_file": str(dest / "draft_info.json"),
-               "draft_cover": str(dest / "draft_cover.jpg") if cover else "",
+        row = {**common, "draft_json_file": cw._fold(dest) + ("\\" if cw.WINDOWS else "/") + cw.draft_file(stage).name,
+               "draft_cover": cw._fold(dest / "draft_cover.jpg") if cover else "",
                "draft_is_invisible": False}
         registry["all_draft_store"] = [row] + [r for r in registry.get("all_draft_store", [])
-                                               if r.get("draft_fold_path") != str(dest)]
+                                               if not cw._same_fold(r.get("draft_fold_path"), dest)]
         if isinstance(registry.get("draft_ids"), int):
             registry["draft_ids"] += 1
         cw.ensure_closed()

@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 from typing import Any
+import capcut_paths as cpaths
 
 
 def _size(path: Path, seen: set[tuple[int, int]]) -> tuple[int, int]:
@@ -28,7 +29,7 @@ def _size(path: Path, seen: set[tuple[int, int]]) -> tuple[int, int]:
                     if inode not in seen:
                         seen.add(inode)
                         count += 1
-                        total += info.st_blocks * 512
+                        total += cpaths.disk_bytes(info)
             except FileNotFoundError:
                 continue
     return total, count
@@ -52,7 +53,7 @@ def report(roots: dict[str, Path], limit: int) -> dict[str, Any]:
                         if key in seen:
                             continue
                         seen.add(key)
-                        size, count = st.st_blocks * 512, 1
+                        size, count = cpaths.disk_bytes(st), 1
                     else:
                         continue
                     groups.append({"name": child.name, "allocated_bytes": size, "files": count})
@@ -94,7 +95,7 @@ def _prune(root: Path, pattern: str, budget: int, max_age: int | None, now: floa
                 continue
             if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
                 candidates.append((st.st_mtime, path, st))
-    total = sum(st.st_blocks * 512 for _, _, st in candidates)
+    total = sum(cpaths.disk_bytes(st) for _, _, st in candidates)
     before = total
     removed = 0
     errors = []
@@ -108,7 +109,7 @@ def _prune(root: Path, pattern: str, budget: int, max_age: int | None, now: floa
                     old.st_ino, old.st_mtime_ns, old.st_size, old.st_nlink):
                 continue
             path.unlink()
-            total -= old.st_blocks * 512
+            total -= cpaths.disk_bytes(old)
             removed += 1
         except OSError as exc:
             errors.append(str(exc))

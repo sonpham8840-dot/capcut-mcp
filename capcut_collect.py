@@ -29,7 +29,7 @@ def _read(path: Path) -> dict:
 
 
 def _draft_files(folder: Path) -> dict[Path, dict]:
-    top = folder / "draft_info.json"
+    top = cw.draft_file(folder)
     files = {top: _read(top)}
     project = folder / "Timelines" / "project.json"
     if project.exists():

@@ -19,7 +19,8 @@ from typing import Any
 
 import capcut_writer as cw
 
-CAPCUT_CACHE = Path.home() / "Movies/CapCut/User Data/Cache/onlineMaterial"
+import capcut_paths as cpaths
+CAPCUT_CACHE = cpaths.CACHE / "onlineMaterial"
 USER_FILE = cw.TEMPLATES / "user_text_presets.json"
 PROJECT_FILE = cw.TEMPLATES / "project_text_presets.json"
 
@@ -166,7 +167,7 @@ def refresh_project_presets(root: Path) -> int:
     """Scan drafts for texts that came from a CapCut preset (text_preset_resource_id) and keep the newest look
     of each one."""
     found: dict[str, dict[str, Any]] = {}
-    for info in sorted(root.glob("*/draft_info.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for info in sorted(root.glob("*/" + cpaths.DRAFT_JSON), key=lambda p: p.stat().st_mtime, reverse=True):
         try:
             d = cw.Draft(info.parent)
         except (cw.WriteError, ValueError, OSError):

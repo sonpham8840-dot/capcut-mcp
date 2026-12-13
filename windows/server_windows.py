@@ -1,4 +1,4 @@
-"""CapCut MCP Windows build. Read-only draft tools and file-based render QC."""
+"""CapCut MCP Windows build. Timeline editing, rendering and quality control."""
 
 from __future__ import annotations
 
@@ -9,17 +9,18 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
 if not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import input_windows as win_input  # first: sets per-monitor DPI awareness before any window or GDI call
 import capcut_review as review
 import capcut_writer as writer
 
 mcp = MCPServer("capcut_mcp_windows")
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
-MAIN_NAMES = ("draft_info.json", "draft_content.json")
+MAIN_NAMES = ("draft_content.json", "draft_info.json")
 US = 1_000_000
 
 
@@ -155,7 +156,10 @@ def capcut_windows_status() -> dict:
     root = _root()
     return {"platform": sys.platform, "draft_root": str(root), "root_exists": root.is_dir(),
             "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
-            "draft_access": "read_only"}
+            # projects open in CapCut's editor are read-only (CapCut would overwrite edits); all others can be edited
+            "draft_access": "read_write",
+            "open_in_capcut": [Path(f).name for f in writer.open_draft_folders()] if writer.capcut_running() else [],
+            "backup_root": str(writer.BACKUPS)}
 
 
 @mcp.tool(name="capcut_list_drafts", annotations=READ)
@@ -251,7 +255,7 @@ def capcut_find_source(query: str, limit: int = 100, offset: int = 0) -> dict:
     """Find a media path or filename across readable drafts, timeline tabs and media bins."""
     needle = query.strip().replace("\\", "/").casefold()
     if not needle or offset < 0 or not 1 <= limit <= 500:
-        return {"error": "Provide a query, offset >= 0 and limit 1–500."}
+        return {"error": "Provide a query, offset >= 0 and limit 1â€“500."}
     rows, skipped = [], []
     try:
         projects = _projects()
@@ -345,7 +349,7 @@ def capcut_get_srt(draft: str, timeline: str | None = None, track: int | None = 
                    offset: int = 0, limit: int = 200) -> dict:
     """Return visible text segments as SRT without writing files. Track is a zero-based timeline index."""
     if offset < 0 or not 1 <= limit <= 500 or (track is not None and track < 0):
-        return {"error": "Use nonnegative track and offset, and limit 1–500."}
+        return {"error": "Use nonnegative track and offset, and limit 1â€“500."}
     try:
         info, tab = _select(_resolve(draft), timeline)
         cues = []
@@ -370,5 +374,198 @@ def capcut_get_srt(draft: str, timeline: str | None = None, track: int | None = 
         return {"error": str(exc)}
 
 
+def _configure_media():
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+        return
+    apps = Path(os.environ["LOCALAPPDATA"]) / "CapCut/Apps"
+    versions = [p for p in apps.glob("*") if all(n.isdecimal() for n in p.name.split("."))]
+    for folder in sorted(versions, key=lambda p: tuple(map(int, p.name.split("."))), reverse=True):
+        if all((folder / name).is_file() for name in ("ffmpeg.exe", "ffprobe.exe")):
+            os.environ["PATH"] = str(folder) + os.pathsep + os.environ.get("PATH", "")
+            return
+
+
+_configure_media()
+import capcut_ui_win  # CapCut's UI on Windows, same functions as capcut_ui.py (macOS) for the shared tools
+sys.modules["capcut_ui"] = capcut_ui_win
+import server as core
+import capcut_lock as locks
+
+core.DRAFT_ROOT = _root()
+
+
+def _resolve_core(query):
+    try:
+        return _resolve(query)
+    except (ValueError, OSError) as exc:
+        raise core.DraftError(str(exc)) from exc
+
+
+core._resolve = _resolve_core
+# Tools whose engine has no Windows build yet (they stay out of the tool list rather than fail when called).
+UNAVAILABLE = set(os.environ.get("CAPCUT_MCP_SKIP_TOOLS", "").split())
+# Windows versions of these (more options, or Windows-only) are kept over the shared ones.
+WINDOWS_OWN = {"capcut_windows_status", "capcut_get_srt", "capcut_ui_status", "capcut_ui_screenshot",
+               "capcut_ui_scroll", "capcut_ui_key", "capcut_ui_type", "capcut_ui_click", "capcut_export_basic"}
+core.BATCH_TOOLS = core.BATCH_TOOLS - UNAVAILABLE
+
+
+import render_windows
+
+
+@mcp.tool(name="capcut_ui_status", annotations=READ)
+def capcut_ui_status() -> dict:
+    """List CapCut's windows (main editor first, then dialogs), which app is in front, which screen CapCut shows
+    (home / editor), the open project, and the named areas (fractions of the main window) that capcut_ui_scroll /
+    capcut_ui_click / capcut_ui_screenshot accept."""
+    try:
+        out = win_input.status()
+        kinds = capcut_ui_win.windows() if out.get("capcut_running", True) else []
+        out["screen"] = next((w["kind"] for w in kinds if w["kind"] in ("editor", "home")), None)
+        out["dialogs"] = [{"title": w["title"], "kind": w["kind"], "class": w["cls"].split("_QMLTYPE")[0]}
+                          for w in kinds if w["kind"] in ("export", "popup")]
+        cur = capcut_ui_win.open_project_folder() if kinds else None
+        out["open_project"] = Path(cur).name if cur else None
+        return out
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+UI_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
+
+
+def _ui_payload(info: dict, shot) -> Any:
+    if shot is None:
+        return info
+    path, meta = shot
+    info["screenshot"] = meta
+    return [json.dumps(info, ensure_ascii=False, default=str), Image(path=path)]
+
+
+def _ui(name: str, action, screenshot: bool, area: str | None):
+    """One Claude session drives CapCut's window at a time; others wait up to 3 minutes."""
+    try:
+        with locks.UI.hold(name, 180):
+            res = action()
+            shot = None
+            if screenshot:
+                import time
+                time.sleep(0.35)
+                shot = win_input.capture(area)
+            return _ui_payload(res, shot)
+    except locks.LockBusy as exc:
+        return {"error": f"CapCut's window is busy: {exc}"}
+    except (win_input.UIError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_ui_screenshot", annotations=READ)
+def capcut_ui_screenshot(area: str | None = None, max_size: int = 1600) -> Any:
+    """Capture CapCut's main window (even when it is behind other windows) to see where things are before or
+    after scrolling, clicking or pressing keys.
+
+    Args:
+        area: Crop to window, toolbar, media, library_categories, player, properties or timeline. Omit for all.
+        max_size: Longest side of the returned image in pixels.
+    """
+    try:
+        return _ui_payload({"ok": True}, win_input.capture(area, max_size))
+    except (win_input.UIError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_ui_scroll", annotations=UI_WRITE)
+def capcut_ui_scroll(direction: str, amount: float = 300, area: str = "properties", x: float | None = None,
+                     y: float | None = None, modifiers: str = "", notches: int | None = None,
+                     restore_focus: bool = True, screenshot: bool = True) -> Any:
+    """Scroll part of CapCut's UI with the real mouse wheel, to reach inspector sections, library items or
+    other parts of the timeline. Does not edit the project. CapCut is brought to the front for the scroll
+    (nothing is sent if it cannot be), then the pointer and the previous app's focus are put back.
+
+    Args:
+        direction: up, down, left or right (where you want to move in the content).
+        amount: Distance in points; 100 points = one wheel notch (300 = 3 notches).
+        area: properties, media, library_categories, timeline, player, toolbar or window. Ignored if x and y
+            are given.
+        x, y: Exact point as fractions of the CapCut window (0..1 from the top-left).
+        modifiers: Held during the scroll: "ctrl" zooms (ctrl + up zooms the timeline in, down zooms out),
+            "shift" scrolls sideways in panels that ignore the horizontal wheel.
+        notches: Wheel notches (1..100) instead of amount.
+        restore_focus: Give focus back to the app that was in front before.
+        screenshot: Return a screenshot of the area afterwards.
+    """
+    return _ui("capcut_ui_scroll", lambda: win_input.scroll(direction, amount, area, x, y, modifiers, notches,
+                                                            True, restore_focus),
+               screenshot, area if x is None and y is None else None)
+
+
+@mcp.tool(name="capcut_ui_key", annotations=UI_WRITE)
+def capcut_ui_key(combo: str, repeat: int = 1, restore_focus: bool = True, screenshot: bool = False,
+                  screenshot_area: str | None = None) -> Any:
+    """Press a keyboard shortcut in CapCut (real key events to the CapCut window, never to another app).
+    Examples: space (play/pause), left / right (one frame), shift+left / shift+right, home / end, up / down
+    (previous / next cut), ctrl+b (split), delete, ctrl+z / ctrl+shift+z, ctrl+c / ctrl+v, ctrl+plus /
+    ctrl+minus (timeline zoom), escape. macOS names work too: cmd is sent as ctrl, option as alt.
+    The Windows key is refused. Keys that change the project (delete, ctrl+b ...) act on the open project.
+
+    Args:
+        combo: Modifiers joined with "+" and one key: letters, digits, f1-f24, space, return, escape, tab,
+            backspace, delete, insert, home, end, pageup, pagedown, left, right, up, down, plus, minus,
+            comma, period, or a single character on the current layout.
+        repeat: Press it 1..100 times (e.g. right x 30 = 30 frames).
+        restore_focus: Give focus back to the app that was in front before.
+        screenshot: Return a screenshot afterwards (screenshot_area to crop it).
+    """
+    return _ui("capcut_ui_key", lambda: win_input.key(combo, repeat, True, restore_focus),
+               screenshot, screenshot_area)
+
+
+@mcp.tool(name="capcut_ui_type", annotations=UI_WRITE)
+def capcut_ui_type(text: str, restore_focus: bool = True, screenshot: bool = False) -> Any:
+    """Type text (any Unicode, Vietnamese included) into the field that has focus in CapCut, such as a search
+    box or a text segment being edited. Click the field first with capcut_ui_click. \\n presses Enter."""
+    return _ui("capcut_ui_type", lambda: win_input.type_text(text, True, restore_focus), screenshot, None)
+
+
+@mcp.tool(name="capcut_ui_click", annotations=UI_WRITE)
+def capcut_ui_click(x: float, y: float, button: str = "left", count: int = 1, modifiers: str = "",
+                    restore_focus: bool = True, screenshot: bool = True) -> Any:
+    """Click CapCut's main window with the real mouse at a point given as fractions of the window (0..1 from
+    the top-left; read positions off capcut_ui_screenshot of the whole window: x = px / width).
+    Clicking the timeline ruler moves the playhead; a click can also select or change things, so look first.
+
+    Args:
+        button: left, right or middle. count: 1, 2 (double click) or 3.
+        modifiers: Held during the click, e.g. "ctrl" or "shift" (multi-select).
+    """
+    return _ui("capcut_ui_click", lambda: win_input.click(x, y, button, count, modifiers, True, restore_focus),
+               screenshot, None)
+
+
+@mcp.tool(name="capcut_export_basic", annotations=core.WRITE)
+def capcut_export_basic(draft: str, output_path: str, timeline: str | None = None, resolution: str | None = None,
+                        fps: float | None = None, overwrite: bool = False, timeout_s: float = 1800) -> dict:
+    """Render a rough preview MP4/MOV with FFmpeg without CapCut (cuts, audio and plain text only: no effects,
+    transitions, filters or animations). For the real result use capcut_export, which renders in CapCut."""
+    try:
+        folder = _resolve(draft)
+        info, _tab = _select(folder, timeline)
+        return render_windows.render(folder, info, output_path, overwrite, fps, resolution, timeout_s)
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+# Every shared tool (macOS feature set) not replaced above.
+for _name in [t.name for t in mcp._tool_manager.list_tools()]:
+    if _name not in WINDOWS_OWN and core.mcp._tool_manager.get_tool(_name):
+        mcp._tool_manager.remove_tool(_name)  # the shared version reads the same drafts with more detail
+for tool in core.mcp._tool_manager.list_tools():
+    if tool.name in UNAVAILABLE or mcp._tool_manager.get_tool(tool.name):
+        continue
+    mcp.tool(name=tool.name, annotations=tool.annotations)(tool.fn)
+
+
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
     mcp.run()

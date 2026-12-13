@@ -1,4 +1,5 @@
-"""Local auto captions: transcribe a draft's clips with Whisper (mlx-whisper, on this Mac) and hand the result
+"""Local auto captions: transcribe a draft's clips with Whisper (mlx-whisper on a Mac, faster-whisper on Windows)
+and hand the result
 to Draft.import_subtitles. Nothing is sent online.
 
 Times: Whisper works on audio cut from the media file at the clip's source range; a word at t seconds into that
@@ -18,7 +19,8 @@ from typing import Any
 
 import capcut_writer as cw
 
-UV = shutil.which("uv") or "/opt/homebrew/bin/uv"
+import capcut_paths as cpaths
+UV = cpaths.UV
 WORK = Path(tempfile.gettempdir()) / "capcut-mcp-captions"
 MODELS = {
     "small": "mlx-community/whisper-small-mlx",            # cached on this Mac; fast, rougher Vietnamese
@@ -26,6 +28,8 @@ MODELS = {
     "large-v3-turbo": "mlx-community/whisper-large-v3-turbo",  # best quality / speed balance (downloads ~1.6 GB once)
     "large-v3": "mlx-community/whisper-large-v3-mlx",
 }
+if cpaths.WINDOWS:  # faster-whisper model names (CTranslate2 weights from Hugging Face, downloaded once)
+    MODELS = {"small": "small", "medium": "medium", "large-v3-turbo": "large-v3-turbo", "large-v3": "large-v3"}
 
 
 

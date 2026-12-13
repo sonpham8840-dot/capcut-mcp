@@ -51,8 +51,10 @@ def to_px(x: float, y: float, w: int, h: int) -> list[float]:
 def _load_model():
     from transformers import Sam2VideoModel, Sam2VideoProcessor
 
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
-    dtype = torch.float16 if (device == "mps" and os.environ.get("CAPCUT_TRACK_FP32") != "1") else torch.float32
+    device = ("cuda" if torch.cuda.is_available() else
+              "mps" if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available() else "cpu")
+    dtype = (torch.float16 if (device in ("mps", "cuda") and os.environ.get("CAPCUT_TRACK_FP32") != "1")
+             else torch.float32)
     model = Sam2VideoModel.from_pretrained(MODEL, dtype=dtype).to(device).eval()
     return model, Sam2VideoProcessor.from_pretrained(MODEL), device, dtype
 
@@ -148,15 +150,42 @@ def track(video: str, start_us: int, end_us: int, fps: float, width: int, height
             "data": data, "timings": {**timer.report(), "mask_write_s": round(mask_write_s, 4)}}
 
 
+def _jobs(idle_s: float):
+    """Lines from stdin until it closes or nothing comes for idle_s (select on macOS; a reader thread on
+    Windows, where select() does not take pipes)."""
+    if os.name != "nt":
+        while select.select([sys.stdin], [], [], idle_s)[0]:
+            line = sys.stdin.readline()
+            if not line:
+                return
+            yield line
+        return
+    import queue
+    import threading
+    q: queue.Queue = queue.Queue()
+
+    def read() -> None:
+        for ln in sys.stdin:
+            q.put(ln)
+        q.put(None)
+
+    threading.Thread(target=read, daemon=True).start()
+    while True:
+        try:
+            line = q.get(timeout=idle_s)
+        except queue.Empty:
+            return
+        if line is None:
+            return
+        yield line
+
+
 def worker(idle_s: float) -> None:
     # Reserve stdout for one JSON reply per job, independently of model/library logging.
     from contextlib import redirect_stdout
 
     reply = sys.stdout
-    while select.select([sys.stdin], [], [], idle_s)[0]:
-        line = sys.stdin.readline()
-        if not line:
-            return
+    for line in _jobs(idle_s):
         with redirect_stdout(sys.stderr):
             try:
                 result = {"result": track(**json.loads(line))}

@@ -31,7 +31,8 @@ HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "templates"
 INDEX = TEMPLATES / "online_index.json"
 DB_CACHE = HERE / "cache" / "rp_index"
-CACHE = Path.home() / "Movies/CapCut/User Data/Cache"
+import capcut_paths as cpaths
+CACHE = cpaths.CACHE
 US = 1_000_000
 
 # CapCut effect_type -> kind (checked against resources already used in drafts, 19/11/2026)

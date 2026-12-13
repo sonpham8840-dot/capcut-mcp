@@ -22,7 +22,8 @@ from typing import Any
 import capcut_writer as cw
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path.home() / "Movies/CapCut/User Data/Projects/com.lveditor.draft"
+import capcut_paths as cpaths
+ROOT = cpaths.DRAFT_ROOT
 CATALOG = HERE / "cache" / "text_templates.json"
 US = cw.US
 _UUID = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
@@ -56,7 +57,7 @@ def _texts_of(d: dict[str, Any], M: dict[str, Any]) -> list[str]:
 def build_catalog() -> list[dict[str, Any]]:
     """Every distinct template used in a draft (by effect id; the most recent use wins)."""
     seen: dict[str, dict[str, Any]] = {}
-    for f in ROOT.glob("*/draft_info.json"):
+    for f in ROOT.glob("*/" + cpaths.DRAFT_JSON):
         if f.parent.name.startswith("zz_"):
             continue
         try:
@@ -137,7 +138,7 @@ def _set_text(m: dict[str, Any], text: str) -> None:
 def add_template(d: cw.Draft, name: str, texts: list[str] | None, start_s: float, duration_s: float | None,
                  x: float | None, y: float | None, scale: float | None, track_index: int | None) -> dict[str, Any]:
     row = find(name)
-    src_path = ROOT / row["source_draft"] / "draft_info.json"
+    src_path = cw.draft_file(ROOT / row["source_draft"])
     src = json.loads(src_path.read_text(encoding="utf-8"))
     idx = {m["id"]: (k, m) for k, v in src["materials"].items() if isinstance(v, list)
            for m in v if isinstance(m, dict) and "id" in m}

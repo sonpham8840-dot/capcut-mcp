@@ -278,16 +278,25 @@ def _faces(d: cw.Draft, times: list[float], W: int, H: int) -> dict[float, list[
         reqs.append({"path": m["path"], "t": st})
         keys.append((t, s, m))
     out: dict[float, list[tuple[float, float, float, float]]] = {}
-    if not reqs or not FACES.exists():
+    if not reqs:
         return out
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-        json.dump(reqs, f)
-    r = subprocess.run([str(FACES), f.name], capture_output=True, text=True, timeout=600)
-    Path(f.name).unlink(missing_ok=True)
-    try:
-        res = json.loads(r.stdout or "[]")
-    except ValueError:
-        return out
+    if cpaths.WINDOWS:  # Windows' own face detector (Windows.Media.FaceAnalysis)
+        try:
+            import faces_windows
+            res = faces_windows.detect(reqs)
+        except Exception:  # noqa: BLE001 - no detector: the check runs without faces, as on a Mac without the tool
+            return out
+    else:
+        if not FACES.exists():
+            return out
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(reqs, f)
+        r = subprocess.run([str(FACES), f.name], capture_output=True, text=True, timeout=600)
+        Path(f.name).unlink(missing_ok=True)
+        try:
+            res = json.loads(r.stdout or "[]")
+        except ValueError:
+            return out
     for (t, s, m), row in zip(keys, res):
         cx, cy, dw, dh = ctrack._display_rect(d, s, m)
         left, top = W / 2 + cx - dw / 2, H / 2 - cy - dh / 2
@@ -374,12 +383,8 @@ def check(d: cw.Draft, safe: list[float] | None = None, faces: bool = True, face
 
 
 def _font():
-    from PIL import ImageFont
-    for f in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf",
-              "/Library/Fonts/Arial Unicode.ttf"):
-        if Path(f).exists():
-            return ImageFont.truetype(f, 13)
-    return ImageFont.load_default()
+    import capcut_paths as cpaths
+    return cpaths.ui_font(13)
 
 
 def annotate(d: cw.Draft, res: dict[str, Any], out_path: str, limit: int = 12) -> str | None:

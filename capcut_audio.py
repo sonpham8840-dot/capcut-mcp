@@ -15,10 +15,11 @@ from typing import Any
 
 import capcut_writer as cw
 
-CACHE = Path.home() / "Movies/CapCut/User Data/Cache"
+import capcut_paths as cpaths
+CACHE = cpaths.CACHE
 LIB_FILE = cw.TEMPLATES / "library_audio.json"
 VOICE_FILE = cw.TEMPLATES / "voice_effects.json"
-UV = shutil.which("uv") or "/opt/homebrew/bin/uv"
+UV = cpaths.UV
 WORK = Path(tempfile.gettempdir()) / "capcut-mcp-audio"
 
 # material keys that describe where a library sound came from (copied onto new clips so CapCut shows the same item)
@@ -48,7 +49,7 @@ def _remap(path: str, sub: str) -> str | None:
 def refresh(root: Path) -> dict[str, int]:
     lib: dict[tuple[str, str], dict[str, Any]] = {}
     voices: dict[str, dict[str, Any]] = {}
-    for info in sorted(root.glob("*/draft_info.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for info in sorted(root.glob("*/" + cpaths.DRAFT_JSON), key=lambda p: p.stat().st_mtime, reverse=True):
         try:
             d = json.loads(info.read_text(encoding="utf-8"))
         except (OSError, ValueError):

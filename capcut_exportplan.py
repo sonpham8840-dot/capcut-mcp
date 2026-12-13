@@ -25,19 +25,25 @@ HEAVY_APPS = ("Microsoft Teams", "Microsoft Edge", "Google Chrome", "Creative Cl
 
 def _free_gb(path: str) -> float | None:
     try:
-        st = os.statvfs(path)
-        return st.f_bavail * st.f_frsize / 1e9
+        return shutil.disk_usage(path).free / 1e9
     except OSError:
         return None
 
 
 def _swap() -> dict[str, float]:
+    if os.name == "nt":  # Windows: the page file plays the part of macOS swap
+        import psutil
+        sw = psutil.swap_memory()
+        return {"total": round(sw.total / 2**30, 2), "used": round(sw.used / 2**30, 2), "free": round(sw.free / 2**30, 2)}
     r = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True)
     m = re.findall(r"(total|used|free) = ([\d.]+)M", r.stdout)
     return {k: round(float(v) / 1024, 2) for k, v in m}
 
 
 def _ram_gb() -> float:
+    if os.name == "nt":
+        import psutil
+        return psutil.virtual_memory().total / 1e9
     r = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True)
     try:
         return int(r.stdout.strip()) / 1e9
@@ -47,6 +53,19 @@ def _ram_gb() -> float:
 
 def _apps() -> list[dict[str, Any]]:
     """Running apps that use a lot of memory (resident MB, all their processes together)."""
+    if os.name == "nt":
+        import psutil
+        tot_w: dict[str, float] = {}
+        for p in psutil.process_iter(["name", "memory_info"]):
+            try:
+                name = (p.info["name"] or "").removesuffix(".exe")
+                tot_w[name] = tot_w.get(name, 0.0) + p.info["memory_info"].rss / 2**20
+            except (psutil.Error, AttributeError, TypeError):
+                continue
+        rows_w = [{"app": k, "mb": round(v)} for k, v in tot_w.items()
+                  if v > 300 and k not in ("CapCut", "System", "Memory Compression", "MemCompression", "Registry",
+                                                 "svchost", "dwm", "MsMpEng", "explorer")]
+        return sorted(rows_w, key=lambda r: -r["mb"])[:12]
     r = subprocess.run(["ps", "-axo", "rss=,comm="], capture_output=True, text=True)
     tot: dict[str, float] = {}
     for line in r.stdout.splitlines():

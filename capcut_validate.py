@@ -24,7 +24,8 @@ from typing import Any, Iterator
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE / "cache" / "field_profile.json"
 ALLOW = HERE / "templates" / "validate_allow.json"
-ROOT = Path.home() / "Movies/CapCut/User Data/Projects/com.lveditor.draft"
+import capcut_paths as cpaths
+ROOT = cpaths.DRAFT_ROOT
 
 SKIP_KEY = re.compile(
     r"(^id$|_id$|^ids?$|path|^name$|_name$|^text$|content|^md5|url|^start$|^duration$|time_offset|timestamp|"
@@ -102,7 +103,7 @@ def build_profile(root: Path = ROOT) -> dict[str, Any]:
     cat: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     ndraft: dict[str, set[str]] = defaultdict(set)
     used = 0
-    files = [str(f) for f in sorted(root.glob("*/draft_info.json")) if not f.parent.name.startswith("zz_")]
+    files = [str(f) for f in sorted(root.glob("*/" + cpaths.DRAFT_JSON)) if not f.parent.name.startswith("zz_")]
     # one draft per task on every core; each worker returns its draft's fields already split by kind
     with ProcessPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         for name, fields in pool.map(_draft_fields, files, chunksize=8):

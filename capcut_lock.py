@@ -9,7 +9,12 @@ Inside one process they are re-entrant (a UI tool may call another UI helper).""
 
 from __future__ import annotations
 
-import fcntl
+import sys
+if sys.platform == "win32":
+    import msvcrt
+    import psutil
+else:
+    import fcntl
 import json
 import os
 import threading
@@ -18,7 +23,25 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-LOCK_DIR = Path(__file__).resolve().parent / "locks"
+LOCK_DIR = (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if sys.platform == "win32"
+            else Path(__file__).resolve().parent) / "locks"
+
+
+def _lock(fd, release=False, shared=False):
+    if sys.platform != "win32":
+        flags = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        fcntl.flock(fd, fcntl.LOCK_UN if release else flags | fcntl.LOCK_NB)
+        return
+    os.lseek(fd, 65536, os.SEEK_SET)
+    try:
+        msvcrt.locking(fd, msvcrt.LK_UNLCK if release else msvcrt.LK_NBLCK, 1)
+    except PermissionError as exc:
+        raise BlockingIOError from exc
+    finally:
+        os.lseek(fd, 0, os.SEEK_SET)
+
+
+
 RECENT_S = 15 * 60  # another session's write younger than this triggers a warning
 
 
@@ -31,6 +54,8 @@ def _me() -> dict[str, Any]:
 
 
 def _alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        return psutil.pid_exists(pid)
     try:
         os.kill(pid, 0)
         return True
@@ -52,13 +77,13 @@ class XLock:
     def holder(self) -> dict[str, Any] | None:
         """Who holds it right now (None when free)."""
         try:
-            fd = os.open(self.path, os.O_RDONLY)
+            fd = os.open(self.path, os.O_RDWR)
         except FileNotFoundError:
             return None
         try:
             try:
-                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                fcntl.flock(fd, fcntl.LOCK_UN)
+                _lock(fd, shared=True)
+                _lock(fd, release=True)
                 return None  # nobody holds it exclusively
             except BlockingIOError:
                 pass
@@ -79,12 +104,12 @@ class XLock:
             raise LockBusy(f"Another task in this session is still using it ({self.path.stem}).")
         try:
             if self.depth == 0:
-                LOCK_DIR.mkdir(exist_ok=True)
+                LOCK_DIR.mkdir(parents=True, exist_ok=True)
                 fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
                 deadline = time.monotonic() + timeout_s
                 while True:
                     try:
-                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        _lock(fd)
                         break
                     except BlockingIOError:
                         if time.monotonic() >= deadline:
@@ -107,7 +132,7 @@ class XLock:
                 if self.depth == 0 and self.fd is not None:
                     try:
                         os.ftruncate(self.fd, 0)
-                        fcntl.flock(self.fd, fcntl.LOCK_UN)
+                        _lock(self.fd, release=True)
                     finally:
                         os.close(self.fd)
                         self.fd = None
@@ -162,7 +187,7 @@ def other_writer(folder: Path) -> dict[str, Any] | None:
 
 def note_write(folder: Path, tool: str = "") -> None:
     """Call while holding the draft's lock (read-modify-write of the writers file)."""
-    LOCK_DIR.mkdir(exist_ok=True)
+    LOCK_DIR.mkdir(parents=True, exist_ok=True)
     w = _writers(folder)
     w[str(os.getpid())] = {"t": time.time(), "tool": tool, "ppid": os.getppid()}
     tmp = _last_path(folder).with_suffix(".tmp")

@@ -36,7 +36,7 @@ def _biz_path(folder: Path) -> Path:
 
 
 def _tl_info_path(folder: Path, tl_id: str) -> Path:
-    return folder / "Timelines" / tl_id / "draft_info.json"
+    return cw.timeline_file(folder, tl_id)
 
 
 def _read_json(path: Path, label: str) -> dict[str, Any]:
@@ -44,7 +44,7 @@ def _read_json(path: Path, label: str) -> dict[str, Any]:
         raise cw.WriteError(f"Missing {label} ({path.name}).")
     raw = path.read_bytes()
     try:
-        return json.loads(raw.decode("utf-8"))
+        return json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError) as e:
         raise cw.WriteError(f"{label} cannot be read as JSON (may be encrypted by CapCut): {e}") from e
 
@@ -66,7 +66,7 @@ def _active_entries(proj: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _ensure_project(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """Load Timelines/project.json (initializing it from top-level draft_info.json if absent)."""
-    top = _read_json(folder / "draft_info.json", f"{folder.name}/draft_info.json")
+    top = _read_json(cw.draft_file(folder), f"{folder.name}/draft_info.json")
     pp = _project_path(folder)
     if pp.exists():
         proj = _read_json(pp, "Timelines/project.json")
@@ -107,7 +107,7 @@ def _ensure_project(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
 
 def _sync_main_to_subdir(folder: Path, proj: dict[str, Any]) -> None:
     """Copy top-level draft_info.json into Timelines/<id>/draft_info.json so no prior edit is lost."""
-    top_p = folder / "draft_info.json"
+    top_p = cw.draft_file(folder)
     if not top_p.exists():
         return
     top = _read_json(top_p, "draft_info.json")
@@ -171,7 +171,7 @@ def _backup_timeline_files(folder: Path, extra_paths: list[tuple[str, Path]] | N
     bdir = cw.BACKUPS / folder.name
     bdir.mkdir(parents=True, exist_ok=True)
     backup = bdir / f"{stamp}_draft_info.json"
-    info_p = folder / "draft_info.json"
+    info_p = cw.draft_file(folder)
     if info_p.exists():
         shutil.copy2(info_p, backup)
     pp = _project_path(folder)
@@ -222,7 +222,7 @@ def _summarize_entry(folder: Path, entry: dict[str, Any], main_id: str | None,
         "name": entry.get("name") or "",
         "is_main": is_main,
     }
-    src = (folder / "draft_info.json") if is_main and top_data is not None else _tl_info_path(folder, tid)
+    src = (cw.draft_file(folder)) if is_main and top_data is not None else _tl_info_path(folder, tid)
     data = top_data if (is_main and top_data is not None) else None
     if data is None and src.exists():
         try:
@@ -249,7 +249,7 @@ def _summarize_entry(folder: Path, entry: dict[str, Any], main_id: str | None,
 
 def list_timelines(folder: Path) -> dict[str, Any]:
     """Read-only summary of all timelines inside a CapCut project."""
-    top_p = folder / "draft_info.json"
+    top_p = cw.draft_file(folder)
     top_data: dict[str, Any] | None = None
     if top_p.exists():
         try:
@@ -310,7 +310,7 @@ def active_timeline_id(folder: Path) -> tuple[str | None, str | None]:
                 return mid, None
         except (OSError, UnicodeDecodeError, ValueError):
             pass
-    top_p = folder / "draft_info.json"
+    top_p = cw.draft_file(folder)
     if top_p.exists():
         try:
             top = json.loads(top_p.read_text(encoding="utf-8"))
@@ -325,7 +325,7 @@ def resolve_timeline_info(folder: Path, timeline: str | None = None) -> tuple[di
     Works safely even while CapCut has the project open. Returns (draft_info_dict, meta_dict_or_None)."""
     mid, mname = active_timeline_id(folder)
     if timeline is None or not str(timeline).strip():
-        data = _read_json(folder / "draft_info.json", f"{folder.name}/draft_info.json")
+        data = _read_json(cw.draft_file(folder), f"{folder.name}/draft_info.json")
         tid = mid or data.get("id")
         meta = {"id": tid, "name": mname or "Timeline 01", "is_main": True} if tid or mname else None
         return data, meta
@@ -333,7 +333,7 @@ def resolve_timeline_info(folder: Path, timeline: str | None = None) -> tuple[di
     pp = _project_path(folder)
     q = str(timeline).strip()
     if not pp.exists():
-        top = _read_json(folder / "draft_info.json", f"{folder.name}/draft_info.json")
+        top = _read_json(cw.draft_file(folder), f"{folder.name}/draft_info.json")
         tid = top.get("id") or ""
         if q.lower() in ("current", "main", "timeline 01", tid.lower()):
             return top, {"id": tid, "name": "Timeline 01", "is_main": True}
@@ -345,7 +345,7 @@ def resolve_timeline_info(folder: Path, timeline: str | None = None) -> tuple[di
     main_id = proj.get("main_timeline_id")
     is_main = tid == main_id
     if is_main:
-        data = _read_json(folder / "draft_info.json", f"timeline '{entry.get('name')}'")
+        data = _read_json(cw.draft_file(folder), f"timeline '{entry.get('name')}'")
     else:
         data = _read_json(_tl_info_path(folder, tid), f"timeline '{entry.get('name')}'")
     return data, {"id": tid, "name": entry.get("name") or tid, "is_main": is_main}
@@ -443,7 +443,7 @@ def create_timeline(folder: Path, name: str = "", width: int | None = None, heig
     proj["update_time"] = t
     if switch:
         proj["main_timeline_id"] = new_id
-        _write_json_atomic(folder / "draft_info.json", info)
+        _write_json_atomic(cw.draft_file(folder), info)
         cw._touch_meta(folder, int(info.get("duration") or 0), t)
 
     _write_json_atomic(_project_path(folder), proj)
@@ -485,7 +485,7 @@ def switch_timeline(folder: Path, timeline: str) -> dict[str, Any]:
     proj["main_timeline_id"] = tid
     proj["update_time"] = t
     _write_json_atomic(_project_path(folder), proj)
-    _write_json_atomic(folder / "draft_info.json", target_info)
+    _write_json_atomic(cw.draft_file(folder), target_info)
     cw._touch_meta(folder, int(target_info.get("duration") or 0), t)
 
     return {
@@ -552,7 +552,7 @@ def delete_timeline(folder: Path, timeline: str) -> dict[str, Any]:
         new_id = new_main["id"]
         proj["main_timeline_id"] = new_id
         new_info = _read_json(_tl_info_path(folder, new_id), f"timeline '{new_main.get('name')}'")
-        _write_json_atomic(folder / "draft_info.json", new_info)
+        _write_json_atomic(cw.draft_file(folder), new_info)
         cw._touch_meta(folder, int(new_info.get("duration") or 0), t)
 
     _write_json_atomic(_project_path(folder), proj)
