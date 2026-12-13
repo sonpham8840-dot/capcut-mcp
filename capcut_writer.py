@@ -988,7 +988,10 @@ def count_missing_media(folder: Path, all_timelines: bool = True) -> int:
                     tid = e.get("id") or ""
                     if not tid or tid == main_id:
                         continue
-                    tp = timeline_file(folder, tid)
+                    try:
+                        tp = timeline_file(folder, tid)
+                    except WriteError:  # an id that is not a plain folder name: skip it, as a missing file
+                        continue
                     if tp.exists():
                         paths_to_check.append(tp)
             except (OSError, ValueError):

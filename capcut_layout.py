@@ -16,6 +16,7 @@ from typing import Any
 
 import numpy as np
 
+import capcut_paths as cpaths
 import capcut_shapes as cshape
 import capcut_tracking as ctrack
 import capcut_writer as cw
@@ -383,7 +384,6 @@ def check(d: cw.Draft, safe: list[float] | None = None, faces: bool = True, face
 
 
 def _font():
-    import capcut_paths as cpaths
     return cpaths.ui_font(13)
 
 

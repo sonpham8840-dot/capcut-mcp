@@ -9,7 +9,6 @@ cut lands on the timeline at  target_start + t / speed.
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import tempfile
 import time

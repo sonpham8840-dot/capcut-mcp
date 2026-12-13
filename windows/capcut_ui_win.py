@@ -13,7 +13,6 @@ top-level windows, even with the screen-reader flag on), and this port uses no O
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import time
 from pathlib import Path
