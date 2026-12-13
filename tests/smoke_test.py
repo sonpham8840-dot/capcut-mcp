@@ -1,0 +1,176 @@
+"""Cross-platform smoke test: start the MCP server of this platform over real stdio (server.py on macOS,
+windows/server_windows.py on Windows) against a throwaway draft folder, and exercise the shared tools.
+
+No CapCut needed. Tools that drive CapCut's window are only checked to be registered. Write tests run when
+CapCut is not running (always on CI).
+
+    python tests/smoke_test.py                 # this platform's server from source
+    python tests/smoke_test.py path\\to\\exe   # a packaged server (Windows EXE)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+REPO = Path(__file__).resolve().parents[1]
+WINDOWS = os.name == "nt"
+MAIN_JSON = "draft_content.json" if WINDOWS else "draft_info.json"  # the file CapCut writes on each platform
+
+# Tools every platform must offer (the shared set from server.py). A tool added to server.py that cannot run on
+# one platform must be listed in that platform's skip list on purpose, not go missing by accident.
+SHARED_MIN = 149
+MUST_HAVE = [
+    "capcut_list_drafts", "capcut_get_draft", "capcut_list_segments", "capcut_batch", "capcut_create_draft",
+    "capcut_restore_backup", "capcut_open_project", "capcut_preview_frame", "capcut_preview_grid", "capcut_export",
+    "capcut_export_parts", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch", "capcut_ui_status",
+    "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions", "capcut_find_takes", "capcut_track_object",
+    "capcut_safe_zone_check", "capcut_export_check", "capcut_cache_report", "capcut_validate",
+    "capcut_rename_draft", "capcut_duplicate_draft", "capcut_trash_draft", "capcut_package_project",
+    "capcut_import_package",
+]
+
+
+def capcut_running() -> bool:
+    if WINDOWS:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq CapCut.exe", "/NH"], capture_output=True, text=True)
+        return "capcut.exe" in out.stdout.lower()
+    return subprocess.run(["pgrep", "-x", "CapCut"], capture_output=True).returncode == 0
+
+
+def make_fixture(root: Path) -> None:
+    folder = root / "Demo Edit"
+    tab_folder = folder / "Timelines" / "alt"
+    tab_folder.mkdir(parents=True)
+    (folder / "Timelines" / "main").mkdir()
+    clip = folder / "Clip.mp4"
+    clip.touch()
+    info = {
+        "id": "main", "fps": 30, "duration": 2_000_000, "canvas_config": {"width": 1920, "height": 1080},
+        "materials": {"videos": [{"id": "media-1", "path": "##_draftpath_placeholder_abc-123_##/Clip.mp4",
+                                  "type": "video"}],
+                      "texts": [{"id": "sub", "content": json.dumps({"text": "Xin chào"})}]},
+        "tracks": [{"type": "video", "segments": [
+            {"id": "clip-1", "material_id": "media-1", "target_timerange": {"start": 0, "duration": 2_000_000}}]},
+                   {"type": "text", "segments": [
+            {"id": "title", "material_id": "sub", "target_timerange": {"start": 123000, "duration": 1000000}}]}],
+        "time_marks": {"mark_items": [{"id": "mark", "title": "Kiểm tra", "color": "#00C1CD",
+                                       "time_range": {"start": 1_000_000, "duration": 0}}]},
+    }
+    blob = json.dumps(info, ensure_ascii=False)
+    (folder / MAIN_JSON).write_text(blob, encoding="utf-8")
+    (folder / "Timelines" / "main" / MAIN_JSON).write_text(blob, encoding="utf-8")
+    info["id"] = "alt"
+    info["tracks"][0]["segments"][0]["volume"] = 0.5
+    (tab_folder / MAIN_JSON).write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+    (folder / "Timelines" / "project.json").write_text(json.dumps({
+        "main_timeline_id": "main", "timelines": [{"id": "main", "name": "Main"}, {"id": "alt", "name": "V2"}]
+    }), encoding="utf-8")
+    (folder / "draft_meta_info.json").write_text(json.dumps({
+        "draft_name": "Demo Edit", "draft_materials": [{"type": 0, "value": [{"file_Path": str(clip)}]}]
+    }), encoding="utf-8")
+
+
+def server_command() -> tuple[str, list[str]]:
+    if len(sys.argv) > 1:
+        return sys.argv[1], []
+    entry = REPO / "windows" / "server_windows.py" if WINDOWS else REPO / "server.py"
+    return sys.executable, [str(entry)]
+
+
+async def main() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        root = tmp_path / "drafts"
+        root.mkdir()
+        make_fixture(root)
+        env = {**os.environ, "CAPCUT_DRAFT_ROOT": str(root), "CAPCUT_MCP_AUTO_UPDATE": "0",
+               "CAPCUT_MCP_BACKUPS": str(tmp_path / "backups"), "CAPCUT_MCP_LOCKS": str(tmp_path / "locks"),
+               "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+        command, args = server_command()
+        async with stdio_client(StdioServerParameters(command=command, args=args, env=env, cwd=str(REPO))) as (r, w):
+            async with ClientSession(r, w) as session:
+                await session.initialize()
+                tools = {t.name: t for t in (await session.list_tools()).tools}
+                missing = [n for n in MUST_HAVE if n not in tools]
+                assert not missing, f"missing tools: {missing}"
+                assert len(tools) >= SHARED_MIN, f"only {len(tools)} tools"
+                assert tools["capcut_list_drafts"].annotations.read_only_hint
+                assert not tools["capcut_batch"].annotations.read_only_hint
+                print(f"PASS: {sys.platform}: {len(tools)} tools registered")
+
+                async def call(name: str, arguments: dict) -> dict:
+                    answer = await session.call_tool(name, arguments)
+                    assert not answer.is_error, (name, answer)
+                    data = json.loads(answer.content[0].text)
+                    assert "error" not in data, (name, data)
+                    return data
+
+                # reading drafts (the same code on both platforms)
+                assert (await call("capcut_list_drafts", {}))["total"] == 1
+                assert (await call("capcut_get_draft", {"draft": "Demo"}))["duration_s"] == 2
+                assert (await call("capcut_list_segments", {"draft": "Demo"}))["total"] == 2
+                assert (await call("capcut_list_markers", {"draft": "Demo"}))["markers"][0]["title"] == "Kiểm tra"
+                assert len((await call("capcut_list_timelines", {"draft": "Demo"}))["timelines"]) == 2
+                diff = await call("capcut_compare_timelines", {"draft": "Demo", "before": "Main", "after": "V2"})
+                assert diff["changes"][0]["fields"]["volume"]["after"] == 0.5
+                found = (await call("capcut_find_source", {"query": "Clip.mp4"}))["matches"]
+                assert {m.get("timeline") for m in found if m["usage"] == "timeline"} == {"Main", "V2"}, found
+                assert not (await call("capcut_list_media_bin", {"draft": "Demo"}))["items"][0]["missing"]
+                assert (await call("capcut_validate", {"draft": "Demo"}))["ok"] in (True, False)
+                print("PASS: drafts, timelines, markers, comparison, media, validate")
+
+                # platform-specific code behind shared tools (disk / memory / process / face detection paths)
+                plan = await call("capcut_export_check", {"draft": "Demo"})
+                assert "risk" in plan, plan
+                await call("capcut_cache_report", {})
+                zone = await call("capcut_safe_zone_check", {"draft": "Demo"})
+                assert "ok" in zone, zone
+                print("PASS: export_check, cache_report, safe_zone_check")
+
+                ffmpeg = shutil.which("ffmpeg")
+                if capcut_running():
+                    print("SKIP: write tests (CapCut is running)")
+                elif not ffmpeg:
+                    print("SKIP: write tests (no ffmpeg on PATH)")
+                else:
+                    video = tmp_path / "Kiểm tra.mp4"
+                    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x240:d=2",
+                                    "-c:v", "mpeg4", str(video)], check=True)
+                    name = "Test dựng"
+                    await call("capcut_create_draft", {"name": name, "width": 320, "height": 240, "fps": 25})
+                    project = root / name / MAIN_JSON
+                    initial = project.read_bytes()
+                    ops = [{"tool": "add_video", "args": {"path": str(video)}},
+                           {"tool": "split_segment", "args": {"segment_id": "$0.segment_id", "at_s": 1}},
+                           {"tool": "add_text", "args": {"text": "Xin chào", "start_s": .25, "duration_s": 1}}]
+                    dry = await call("capcut_batch", {"draft": name, "ops": ops, "dry_run": True})
+                    assert not dry["written"] and project.read_bytes() == initial
+                    failed = await session.call_tool("capcut_batch", {"draft": name, "ops": ops + [
+                        {"tool": "delete_segment", "args": {"segment_id": "absent"}}]})
+                    assert "error" in json.loads(failed.content[0].text) and project.read_bytes() == initial
+                    result = await call("capcut_batch", {"draft": name, "ops": ops})
+                    assert result["written"] and Path(result["backup"]).read_bytes() == initial
+                    mirror = project.parent / "Timelines" / json.loads(initial)["id"] / project.name
+                    assert project.read_bytes() == mirror.read_bytes()
+                    assert (await call("capcut_list_segments", {"draft": name}))["total"] == 3
+                    await call("capcut_update_segment", {"draft": name,
+                               "segment_id": result["results"][1]["right_id"], "volume": .25})
+                    await call("capcut_set_export_range", {"draft": name, "start_s": .4, "end_s": 1.6})
+                    await call("capcut_restore_backup", {"draft": name, "backup_name": Path(result["backup"]).name})
+                    assert not json.loads(project.read_bytes())["tracks"]
+                    print("PASS: create, batch rollback, split, text, update, In/Out and restore")
+        print("PASS: smoke test")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

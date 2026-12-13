@@ -2,6 +2,8 @@
 
 MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (138 tool: tạo draft, nhiều timeline trong một project, tạo/ẩn/mute track, thêm clip / chữ / sticker / shape / audio, keyframe, transition, hiệu ứng, màu, mask, crop, tốc độ, phụ đề, text template, style dựng, tìm take, tìm chỗ đọc vấp, cắt dồn timeline, chèn B-roll, tự động tìm & relink source thiếu, tự tắt popup `'Link media'`, kiểm tra âm thanh, xuất phụ đề SRT / VTT và stem âm thanh, preview, xuất video…). Chi tiết từng tính năng ở `USAGE.md`. Ghi chú cho người (hoặc Claude) phát triển tiếp ở `HANDOFF.md`.
 
+> **Windows:** xem `windows/README-WINDOWS.md` (bản EXE trong ZIP, hoặc chạy từ mã nguồn bằng `windows\setup.ps1`; cùng repo, cùng nhánh `main`; bản Windows chưa tự cập nhật, chạy `git pull` rồi mở phiên mới). Phần dưới đây là cho macOS.
+
 ## Yêu cầu
 - macOS, nên dùng chip Apple Silicon (phụ đề tự động và tracking chạy bằng GPU Apple).
 - CapCut desktop, đã thử với bản 9.9.0. Bản khác có thể lệch định dạng.

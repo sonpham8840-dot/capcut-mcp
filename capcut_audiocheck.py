@@ -508,7 +508,6 @@ def _duck_music_clip(d: cw.Draft, clip: dict[str, Any], speech_spans: list[list[
                      duck_db: float, fade_s: float, overwrite: bool = False) -> dict[str, Any] | None:
     """Write eased KFTypeVolume keyframes on one music clip to duck under speech_spans."""
     tl_s, tl_d = clip["tl_start"], clip["tl_dur"]
-    tl_e = tl_s + tl_d
     if tl_d <= 0.1:
         return None
     local: list[list[float]] = []

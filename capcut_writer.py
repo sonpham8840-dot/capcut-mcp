@@ -27,7 +27,8 @@ import capcut_paths as cpaths
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "templates"
 WINDOWS = os.name == "nt"
-BACKUPS = (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if WINDOWS else HERE) / "backups"
+BACKUPS = Path(os.environ["CAPCUT_MCP_BACKUPS"]) if os.environ.get("CAPCUT_MCP_BACKUPS") else (
+    (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if WINDOWS else HERE) / "backups")
 
 
 def draft_file(folder: Path) -> Path:

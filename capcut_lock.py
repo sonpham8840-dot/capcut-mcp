@@ -23,8 +23,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-LOCK_DIR = (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if sys.platform == "win32"
-            else Path(__file__).resolve().parent) / "locks"
+LOCK_DIR = Path(os.environ["CAPCUT_MCP_LOCKS"]) if os.environ.get("CAPCUT_MCP_LOCKS") else (
+    (Path(os.environ["LOCALAPPDATA"]) / "CapCutMCP" if sys.platform == "win32"
+     else Path(__file__).resolve().parent) / "locks")
 
 
 def _lock(fd, release=False, shared=False):

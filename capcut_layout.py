@@ -57,7 +57,6 @@ def _times(seg: dict[str, Any]) -> list[float]:
     st, du = tr["start"], tr["duration"]
     pad = min(0.15 * US, du / 4)
     ts = {st + pad, st + du / 2, st + du - pad}
-    base, rate = 0, 1.0
     for c in seg.get("common_keyframes") or []:
         if c.get("property_type") in ("KFTypePositionX", "KFTypePositionY", "KFTypeScaleX"):
             src = seg.get("source_timerange")
