@@ -1429,13 +1429,18 @@ def export_open_project(settings: dict[str, str], temp_name: str, timeout: float
     dialog = _one("exportdialog")
     ok_btn = _one("exportokbtn") if dialog else None
     if not (dialog and ok_btn):
-        for _ in range(2):
+        for attempt in range(2):
             if not dialog:
                 btn = _one("mainwindowtitlebarexportbtn")
                 if not btn:
                     recover_popups("open export dialog", automatic=dismiss_popups_on_stuck)
                     raise UIError("No Export button: is a project open in the editor?")
-                click_abs(*_center(btn))
+                if attempt == 0:
+                    click_abs(*_center(btn))
+                else:
+                    # A macOS notification banner over the top-right corner swallows the click (13/12/2026);
+                    # CapCut's Export shortcut goes to the app itself.
+                    key("cmd+e")
             deadline = time.monotonic() + 12
             next_popup_check = time.monotonic() + 1.5
             while time.monotonic() < deadline:
