@@ -39,6 +39,24 @@ class UIError(Exception):
     pass
 
 
+class PopupBlocked(UIError):
+    def __init__(self, stage: str, popups: list[dict[str, Any]]):
+        self.stage = stage
+        self.popups = popups
+        title = popups[0].get("title") or popups[0].get("role") or "untitled popup"
+        super().__init__(f"CapCut is blocked during {stage}: {title}. Resolve the popup before retrying.")
+
+
+def error_result(exc: Exception) -> dict[str, Any]:
+    out = {"error": str(exc)}
+    if isinstance(exc, PopupBlocked):
+        out.update(error_code="CAPCUT_POPUP_BLOCKED", stage=exc.stage, popups=exc.popups,
+                   next_action="Inspect with capcut_dismiss_popups(dry_run=true) or resolve it in CapCut, then retry.")
+        if exc.stage == "render export":
+            out["next_action"] = "Resolve the popup in CapCut and check whether the current render completes before retrying."
+    return out
+
+
 HELPER_ONE = HERE / "CapCutHelper.app"   # merged helper (22/11/2026): every command, one set of permissions
 _NO_PERM = ("has no Accessibility permission", "has no Screen Recording permission")
 
@@ -185,11 +203,7 @@ def scroll(direction: str, amount: float, area: str, x: float | None, y: float |
     fy = y if y is not None else (y0 + y1) / 2
     if not (0 <= fx <= 1 and 0 <= fy <= 1):
         raise UIError("x and y are fractions of the CapCut window, 0..1 from the top-left.")
-    dismissed: list[str] = []
-    if dismiss_popups and inspect_popups(allow_export=False):
-        dres = dismiss_popups_detailed(max_rounds=2, allow_export=False)
-        dismissed = [p.get("title") or (p["texts"][0] if p.get("texts") else p["role"])
-                     for p in dres.get("dismissed") or []]
+    dismissed = recover_popups("scroll", automatic=dismiss_popups)
     previous = front_app() if (activate and restore_focus) else ""
     res = _run("scroll", f"{fx:.4f}", f"{fy:.4f}", str(vec[0] * amount), str(vec[1] * amount), style,
                "1" if activate else "0")
@@ -355,17 +369,6 @@ _SAFE_P1_RE = re.compile(
     r"maybe\s+later|hủy|huỷ|đóng|để\s+sau|bỏ\s+qua|không|lúc\s+khác)$",
     re.IGNORECASE,
 )
-_SAFE_P2_RE = re.compile(
-    r"^(?:got\s+it|ok|i\s+know|understood|đã\s+hiểu)$",
-    re.IGNORECASE,
-)
-_RISKY_CONTEXT_RE = re.compile(
-    r"(?<!\w)(?:delete|remove|discard|overwrite|replace|purchase|subscribe|"
-    r"upgrade|update|install|xoá|xóa|ghi\s+đè)(?!\w)",
-    re.IGNORECASE,
-)
-
-
 _LOADING_RE = re.compile(r"loadingtext|being\s+loaded|wait\s+a\s+minute|^loading|đang\s+tải", re.IGNORECASE)
 
 
@@ -382,6 +385,13 @@ def _is_player_overlay(candidate: dict[str, Any]) -> bool:
         return False
     labels = [*candidate["texts"], *(b["label"] for b in candidate["buttons"] if b["label"])]
     return bool(labels) and all(label.casefold() == "playerplaybtn" for label in labels)
+
+
+def _is_export_settings(candidate: dict[str, Any]) -> bool:
+    # Qt can expose the native Export controls as an untitled AXSheet.
+    labels = {str(value).strip().casefold() for value in candidate["texts"]}
+    labels.update(b["label"].strip().casefold() for b in candidate["buttons"])
+    return {"exportfilenameinput", "exportpathinput", "exportokbtn"} <= labels
 
 
 def _is_export_title(title: str) -> bool:
@@ -657,36 +667,24 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
         if (c["title"] or c["texts"] or c["buttons"] or (c["w"] >= 240 and c["h"] >= 120))
         and not (not _is_known_popup_title(c["title"]) and _is_loading_overlay(c))
         and not _is_player_overlay(c)
+        and (allow_export or not _is_export_settings(c))
     ]
     if not candidates:
         return []
 
     for c in candidates:
-        ctx = " ".join([c["title"], *c["texts"]])
-        risky_ctx = bool(_RISKY_CONTEXT_RE.search(ctx))
-        prelim: list[int | None] = []
         for b in c["buttons"]:
-            probe = " ".join(s for s in (b["label"], b["title"], b["desc"], b["id"]) if s)
-            blocked = bool(probe and _BLOCKED_BUTTON_RE.search(probe))
-            b["blocked"] = blocked
-            if blocked:
-                prelim.append(None)
-                continue
-            idl = (b["id"] + " " + b["desc"]).lower()
-            if b["role"] == "AXCloseButton" or any(tok in idl for tok in _SAFE_P0_TOKENS):
-                prelim.append(0)
-            elif b["label"] and _SAFE_P1_RE.match(b["label"]):
-                prelim.append(1)
-            elif b["label"] and _SAFE_P2_RE.match(b["label"]):
-                prelim.append(2)
-            else:
-                prelim.append(None)
-        has_p01 = any(p in (0, 1) for p in prelim)
-        for b, prio in zip(c["buttons"], prelim):
-            if prio == 2 and (has_p01 or risky_ctx):
+            probe = " ".join(str(b.get(k) or "") for k in ("label", "title", "desc", "id"))
+            b["blocked"] = bool(_BLOCKED_BUTTON_RE.search(probe))
+            identifier = (b["id"] + " " + b["desc"]).lower()
+            label = b["label"]
+            if b["blocked"]:
                 b["safe_priority"] = None
+            elif _SAFE_P1_RE.fullmatch(label) or label.casefold() in _SAFE_P0_TOKENS or (
+                    not label and (b["role"] == "AXCloseButton" or any(tok in identifier for tok in _SAFE_P0_TOKENS))):
+                b["safe_priority"] = 0 if re.fullmatch(r"cancel|hủy|huỷ", label, re.I) else 1
             else:
-                b["safe_priority"] = prio
+                b["safe_priority"] = None
 
     return candidates
 
@@ -695,15 +693,21 @@ def _find_popup_titles() -> list[str]:
     return [p["title"] or (p["texts"][0] if p.get("texts") else p["role"]) for p in inspect_popups(allow_export=False)]
 
 
-def _click_or_press(cx: float, cy: float) -> None:
-    try:
-        click_abs(cx, cy)
-    except UIError:
-        try:
-            ensure_front(wait=1.5)
-            _click_run("press", f"{cx:.1f}", f"{cy:.1f}")
-        except UIError:
-            pass
+def _popup_identity(popup: dict[str, Any]) -> tuple:
+    return (popup["sig"], tuple(popup.get("texts") or ()),
+            tuple(b.get("label", "") for b in popup.get("buttons") or ()))
+
+
+def _popup_top(popups: list[dict[str, Any]]) -> dict[str, Any]:
+    # A sheet/dialog can be nested in a listed window. Prefer the most specific candidate.
+    return min(popups, key=lambda p: (p["role"] not in ("AXSheet", "AXDialog"), p["w"] * p["h"]))
+
+
+def _escape_supported(popup: dict[str, Any]) -> bool:
+    # Native Link media sometimes exposes no buttons. Its Cancel action is Escape.
+    known = {"link media", "version update"}
+    labels = {str(text).strip().casefold() for text in [popup["title"], *popup.get("texts", [])]}
+    return bool(known & labels) and not any(b["label"] for b in popup["buttons"])
 
 
 def dismiss_popups_detailed(
@@ -712,134 +716,67 @@ def dismiss_popups_detailed(
     click_button: str | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Detect and safely dismiss unexpected blocking CapCut popups, verifying closure after each action."""
-    if not capcut_pids():
-        return {"dismissed": [], "still_open": [], "count": 0}
-
-    popups = inspect_popups(allow_export=allow_export)
+    """Inspect popups and attempt one verified action per fresh snapshot."""
+    popups = inspect_popups(allow_export=allow_export) if capcut_pids() else []
     if dry_run:
         return {"dismissed": [], "still_open": _public_popups(popups), "count": 0}
+    dismissed = []
+    if allow_export and click_button is None and capcut_pids() and _one("exportdialog") and close_export_dialog():
+        dismissed.append({"title": "Export", "role": "AXDialog", "method": "close_export_dialog", "texts": []})
+        popups = inspect_popups(allow_export=True)
 
-    if not popups and not allow_export:
-        return {"dismissed": [], "still_open": [], "count": 0}
-
-    dismissed: list[dict[str, Any]] = []
-
-    if allow_export and not click_button:
-        try:
-            has_exp = _one("exportdialog") is not None
-        except UIError:
-            has_exp = False
-        if has_exp and close_export_dialog():
-            dismissed.append({
-                "title": "Export",
-                "role": "AXDialog",
-                "method": "close_export_dialog",
-                "texts": [],
-            })
-
-    rounds = max(1, min(int(max_rounds), 10))
-    for i in range(rounds):
-        if i or allow_export:
-            popups = inspect_popups(allow_export=allow_export)
+    reason = None
+    for _ in range(max(1, min(int(max_rounds), 10))):
         if not popups:
             break
-        p = popups[0]
-        target_sig = p["sig"]
-        before_count = len(popups)
-
-        def _is_gone() -> bool:
-            time.sleep(0.35)
-            after = inspect_popups(allow_export=allow_export)
-            after_sigs = {a["sig"] for a in after}
-            return target_sig not in after_sigs or len(after) < before_count
-
-        def _record(method: str, button_label: str | None = None) -> None:
-            entry: dict[str, Any] = {
-                "title": p["title"],
-                "role": p["role"],
-                "method": method,
-                "texts": list((p.get("texts") or [])[:4]),
-            }
-            if button_label:
-                entry["button"] = button_label
-            dismissed.append(entry)
-
-        if click_button:
-            want = click_button.strip().lower()
-            btns = p.get("buttons") or []
-            pick = next((b for b in btns if (b.get("label") or "").lower() == want), None)
-            if pick is None:
-                pick = next((b for b in btns if want and want in (b.get("label") or "").lower()), None)
-            if pick is None:
+        popup = _popup_top(popups)
+        buttons = popup.get("buttons") or []
+        if click_button is not None:
+            matches = [b for b in buttons if (b.get("label") or "").strip().casefold()
+                       == click_button.strip().casefold() and b.get("label")]
+            if len(matches) != 1:
+                reason = "The exact button label is missing or ambiguous."
                 break
-            _click_or_press(pick["cx"], pick["cy"])
-            if not _is_gone():
-                try:
-                    ensure_front(wait=1.5)
-                    _click_run("press", f"{pick['cx']:.1f}", f"{pick['cy']:.1f}")
-                except UIError:
-                    pass
-                if not _is_gone():
-                    break
-            _record("click_button", pick["label"])
-            break
-
-        closed = False
-
-        # Stage 1: Safe AX button (lowest safe_priority, not blocked).
-        safe_btns = sorted(
-            (b for b in (p.get("buttons") or []) if b.get("safe_priority") is not None and not b.get("blocked")),
-            key=lambda b: b["safe_priority"],
-        )
-        for sb in safe_btns:
-            _click_or_press(sb["cx"], sb["cy"])
-            if _is_gone():
-                _record("button", sb.get("label") or sb.get("role"))
-                closed = True
+            button, method = matches[0], "click_button"
+        else:
+            safe = [b for b in buttons if b.get("safe_priority") is not None and not b.get("blocked")]
+            button = min(safe, key=lambda b: b["safe_priority"]) if safe else None
+            method = "button" if button else "escape"
+            if button is None and not _escape_supported(popup):
+                reason = "No verified dismiss action for this popup."
                 break
-            try:
-                ensure_front(wait=1.5)
-                _click_run("press", f"{sb['cx']:.1f}", f"{sb['cy']:.1f}")
-            except UIError:
-                pass
-            if _is_gone():
-                _record("button", sb.get("label") or sb.get("role"))
-                closed = True
-                break
-
-        # Stage 2: Escape key.
-        if not closed:
-            try:
-                ensure_front(wait=2.0)
+        try:
+            if button:
+                click_abs(button["cx"], button["cy"])
+            else:
                 key("escape")
-                if _is_gone():
-                    _record("escape")
-                    closed = True
-            except UIError:
-                pass
-
-        # Stage 3: Corner unlabeled close button on confirmed secondary AXWindow.
-        if not closed and p["role"] == "AXWindow" and not p.get("is_main"):
-            px, py, pw = p["x"], p["y"], p["w"]
-            corners = [
-                b for b in (p.get("buttons") or [])
-                if not b.get("blocked") and b["w"] <= 48 and b["h"] <= 48 and not b.get("label")
-                and ((b["cx"] >= px + pw - 64 and b["cy"] <= py + 64)
-                     or (b["cx"] <= px + 40 and b["cy"] <= py + 40))
-            ]
-            for cb in corners:
-                _click_or_press(cb["cx"], cb["cy"])
-                if _is_gone():
-                    _record("corner_button")
-                    closed = True
-                    break
-
-        if not closed:
+        except UIError as exc:
+            reason = str(exc)
             break
+        time.sleep(0.35)
+        after = inspect_popups(allow_export=allow_export)
+        old_identity = _popup_identity(popup)
+        if any(_popup_identity(p) == old_identity for p in after):
+            popups = after
+            reason = "Popup stayed open after the dismiss action."
+            break
+        record = {"title": popup["title"], "role": popup["role"], "method": method,
+                  "texts": list(popup.get("texts") or [])[:4]}
+        if button:
+            record["button"] = button["label"] or button["role"]
+        dismissed.append(record)
+        popups = after
+        if click_button is not None:
+            break
+    return {"dismissed": dismissed, "still_open": _public_popups(popups), "count": len(dismissed),
+            **({"reason": reason} if reason else {})}
 
-    remaining = _public_popups(inspect_popups(allow_export=allow_export))
-    return {"dismissed": dismissed, "still_open": remaining, "count": len(dismissed)}
+
+def recover_popups(stage: str, automatic: bool = True, max_rounds: int = 2) -> list[str]:
+    report = dismiss_popups_detailed(max_rounds=max_rounds, dry_run=not automatic)
+    if report["still_open"]:
+        raise PopupBlocked(stage, report["still_open"])
+    return _dismissed_labels(report)
 
 
 def dismiss_popups(max_rounds: int = 3, allow_export: bool = False) -> list[str]:
@@ -858,19 +795,6 @@ def _dismissed_labels(res: dict[str, Any]) -> list[str]:
     return labels
 
 
-def _dismiss_popup() -> bool:
-    """Try to dismiss a modal popup (safe button / Escape / corner close)."""
-    if dismiss_popups(max_rounds=1):
-        return True
-    try:
-        ensure_front(wait=2.0)
-        key("escape")
-        time.sleep(0.5)
-        return True
-    except UIError:
-        return False
-
-
 def quit_capcut(timeout: float = 40) -> dict[str, Any]:
     """Quit like CapCut > Quit (an Apple Event; CapCut saves the open project), then wait until it is gone.
     CapCut answers the event with 'User canceled (-128)' while it closes normally, so that error is ignored."""
@@ -880,7 +804,7 @@ def quit_capcut(timeout: float = 40) -> dict[str, Any]:
         close_export_dialog()  # an open Export dialog makes CapCut ignore Quit
     except UIError:
         pass
-    dismiss_popups_detailed(max_rounds=2, allow_export=False)
+    recover_popups("quit")
     subprocess.run(["/usr/bin/osascript", "-e", f'tell application id "{CAPCUT_BUNDLE}" to quit'],
                    capture_output=True, timeout=30)
     t0 = time.time()
@@ -894,7 +818,7 @@ def quit_capcut(timeout: float = 40) -> dict[str, Any]:
                 close_export_dialog()
             except UIError:
                 pass
-            dismiss_popups_detailed(max_rounds=3, allow_export=True)
+            recover_popups("quit", max_rounds=3)
             subprocess.run(["/usr/bin/osascript", "-e", f'tell application id "{CAPCUT_BUNDLE}" to quit'],
                            capture_output=True, timeout=30)
         time.sleep(0.2)
@@ -953,7 +877,7 @@ def launch_capcut(timeout: float = 60, dismiss_popups_on_launch: bool = True,
                 if tiles or time.time() - seen >= 1.5:
                     time.sleep(max(0.0, 0.8 - (time.time() - seen)))
                     if dismiss_popups_on_launch:
-                        dismissed = dismiss_popups(max_rounds=3, allow_export=False)
+                        dismissed = recover_popups("startup", max_rounds=3)
                         if dismissed and project_name:
                             tiles = ax("homepagedrafttitle:", 40)
                     out: dict[str, Any] = {"ok": True, "window": st["main_window"], "seconds": round(time.time() - t0, 1)}
@@ -962,6 +886,8 @@ def launch_capcut(timeout: float = 60, dismiss_popups_on_launch: bool = True,
                     if dismissed:
                         out["dismissed_popups"] = dismissed
                     return out
+        except PopupBlocked:
+            raise
         except UIError:
             pass
         time.sleep(0.3)
@@ -1017,17 +943,10 @@ def click_project_tile(name: str, timeout: float = 90, tile: dict[str, Any] | No
     by _tile(name) (reading the home screen's AX tree takes ~0.8 s with 500 projects)."""
     dismissed: list[str] = []
     t = tile or _tile(name)
-    if not t and dismiss_popups_on_open:
-        dres = dismiss_popups_detailed(max_rounds=3, allow_export=False)
-        dismissed.extend(p.get("title") or (p["texts"][0] if p.get("texts") else p["role"])
-                         for p in dres.get("dismissed") or [])
+    if not t:
+        dismissed.extend(recover_popups("find project", automatic=dismiss_popups_on_open, max_rounds=3))
         if dismissed:
-            time.sleep(0.5)
-        t = _tile(name)
-    if not t and not _tile_count() and not in_editor() and dismiss_popups_on_open:
-        _dismiss_popup()
-        time.sleep(0.6)
-        t = _tile(name)
+            t = _tile(name)
     if not t:
         wins = ", ".join(_window_titles()) or "none"
         hint = ("" if _tile_count() else " No project tiles are visible at all: a CapCut dialog (e.g. 'Version update') "
@@ -1042,19 +961,16 @@ def click_project_tile(name: str, timeout: float = 90, tile: dict[str, Any] | No
         try:
             if in_editor() and progress() is not None:
                 time.sleep(0.8)  # let the first frame render and allow late "Link media" modal to appear
-                popup_report = {}
-                if dismiss_popups_on_open:
-                    popup_report = dismiss_popups_detailed(max_rounds=2, allow_export=False)
-                    dismissed.extend(_dismissed_labels(popup_report))
+                dismissed.extend(recover_popups("open project", automatic=dismiss_popups_on_open))
                 out: dict[str, Any] = {"ok": True, "seconds": round(time.monotonic() - t0, 1), "clicks": clicks}
                 if dismissed:
                     out["dismissed_popups"] = list(dict.fromkeys(dismissed))
-                if popup_report.get("still_open"):
-                    out["popups_still_open"] = popup_report["still_open"]
                 return out
-            if dismiss_popups_on_open and time.monotonic() >= next_popup_check:
-                dismissed.extend(dismiss_popups(max_rounds=2, allow_export=False))
+            if time.monotonic() >= next_popup_check:
+                dismissed.extend(recover_popups("open project", automatic=dismiss_popups_on_open))
                 next_popup_check = time.monotonic() + 1.5
+        except PopupBlocked:
+            raise
         except UIError:
             pass
         # Still on the home screen: CapCut re-sorts the tiles a moment after launch (a draft just written by
@@ -1119,8 +1035,8 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
     ifps = int(round(fps))
     target = int(round(time_s * fps))
     root = _one("maintimelineroot", 2)
-    if not root and dismiss_popups_on_stuck:
-        if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+    if not root:
+        if recover_popups("seek", automatic=dismiss_popups_on_stuck):
             root = _one("maintimelineroot", 2)
     if not root:
         raise UIError("No timeline on screen (open a project first)." + _popup_hint(allow_export=False))
@@ -1134,8 +1050,8 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
 
     def now() -> int:
         p = progress()
-        if not p and dismiss_popups_on_stuck:
-            if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+        if not p:
+            if recover_popups("seek", automatic=dismiss_popups_on_stuck):
                 p = progress()
         if not p:
             raise UIError("Cannot read the player timecode." + _popup_hint(allow_export=False))
@@ -1162,9 +1078,9 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
         f = _wait_frame(last[0], now)
         if last[0] is not None and f == last[0] and f != target:
             ruler_stuck[0] += 1
-            if ruler_stuck[0] >= 2 and dismiss_popups_on_stuck and not ruler_dismissed[0]:
+            if ruler_stuck[0] >= 2 and not ruler_dismissed[0]:
                 ruler_dismissed[0] = True
-                if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+                if recover_popups("seek", automatic=dismiss_popups_on_stuck):
                     ruler_stuck[0] = 0
                     click_abs(x, y)
                     f = _wait_frame(last[0], now)
@@ -1225,9 +1141,9 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
         new = now()
         if new == cur:  # clamped at start / end, or blocked by an unexpected popup
             arrow_stuck += 1
-            if dismiss_popups_on_stuck and not arrow_dismissed and inspect_popups(allow_export=False):
+            if not arrow_dismissed:
                 arrow_dismissed = True
-                if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+                if recover_popups("seek", automatic=dismiss_popups_on_stuck):
                     arrow_stuck = 0
                     continue
             if arrow_stuck >= 2:
@@ -1375,16 +1291,16 @@ def _dialog_options(dialog: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _choose(dialog: dict[str, Any], key_name: str, option: str, dismiss_popups_on_stuck: bool = True) -> None:
     dd = _one(EXPORT_DROPDOWNS[key_name])
-    if not dd and dismiss_popups_on_stuck:
-        if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+    if not dd:
+        if recover_popups("configure export", automatic=dismiss_popups_on_stuck):
             dd = _one(EXPORT_DROPDOWNS[key_name])
     if not dd:
         raise UIError(f"Export dialog has no '{key_name}' setting.{_popup_hint(allow_export=False)}")
     click_abs(*_center(dd))
     time.sleep(0.7)
     opts = _dialog_options(dialog)
-    if not opts and dismiss_popups_on_stuck:
-        if dismiss_popups_detailed(max_rounds=2, allow_export=False).get("count"):
+    if not opts:
+        if recover_popups("configure export", automatic=dismiss_popups_on_stuck):
             click_abs(*_center(dd))
             time.sleep(0.7)
             opts = _dialog_options(dialog)
@@ -1509,33 +1425,47 @@ def _export_window_open() -> bool:
 def export_open_project(settings: dict[str, str], temp_name: str, timeout: float,
                         dismiss_popups_on_stuck: bool = True) -> dict[str, Any]:
     """Run CapCut's Export on the open project. Returns the file CapCut wrote (path as the dialog shows it)."""
+    recover_popups("open export dialog", automatic=dismiss_popups_on_stuck)
     dialog = _one("exportdialog")
     ok_btn = _one("exportokbtn") if dialog else None
     if not (dialog and ok_btn):
-        for attempt in range(2):
-            if dismiss_popups_on_stuck and inspect_popups(allow_export=False):
-                dismiss_popups_detailed(max_rounds=3, allow_export=False)
-            btn = _one("mainwindowtitlebarexportbtn")
-            if not btn:
-                raise UIError("No Export button: is a project open in the editor?" + _popup_hint(allow_export=False))
-            click_abs(*_center(btn))
-            dialog = _one("exportdialog", wait=12)
-            ok_btn = _one("exportokbtn", wait=8) if dialog else None
+        for _ in range(2):
+            if not dialog:
+                btn = _one("mainwindowtitlebarexportbtn")
+                if not btn:
+                    recover_popups("open export dialog", automatic=dismiss_popups_on_stuck)
+                    raise UIError("No Export button: is a project open in the editor?")
+                click_abs(*_center(btn))
+            deadline = time.monotonic() + 12
+            next_popup_check = time.monotonic() + 1.5
+            while time.monotonic() < deadline:
+                dialog = _one("exportdialog")
+                ok_btn = _one("exportokbtn") if dialog else None
+                if dialog and ok_btn:
+                    break
+                if time.monotonic() >= next_popup_check:
+                    recover_popups("open export dialog", automatic=dismiss_popups_on_stuck)
+                    next_popup_check = time.monotonic() + 1.5
+                time.sleep(0.4)
             if dialog and ok_btn:
                 break
-            if attempt == 0 and dismiss_popups_on_stuck:
-                dismiss_popups_detailed(max_rounds=3, allow_export=False)
-                time.sleep(0.4)
     if not dialog or not ok_btn:
         wins = ", ".join(_window_titles()) or "none"
         raise UIError(f"The export dialog did not open. Visible windows: {wins}.{_popup_hint(allow_export=False)}")
     # a heavy project fills the dialog in over a second or two: wait until every dropdown and the path are there
     need = {v for k, v in EXPORT_DROPDOWNS.items() if settings.get(k)} | {"exportfilenameinput"}
-    t0 = time.time()
-    while time.time() - t0 < 15:
+    deadline = time.monotonic() + 15
+    next_popup_check = time.monotonic() + 1.5
+    while True:
         have = {(e.get("desc") or "").lower() for e in ax("input", 40)}
         if need <= have:
             break
+        if time.monotonic() >= deadline:
+            recover_popups("prepare export", automatic=dismiss_popups_on_stuck)
+            raise UIError(f"Export controls did not become ready: {', '.join(sorted(need - have))}.")
+        if time.monotonic() >= next_popup_check:
+            recover_popups("prepare export", automatic=dismiss_popups_on_stuck)
+            next_popup_check = time.monotonic() + 1.5
         time.sleep(0.25)
     try:
         try:  # read what the dialog already shows (CapCut keeps the last export's settings) and skip those
@@ -1571,10 +1501,16 @@ def export_open_project(settings: dict[str, str], temp_name: str, timeout: float
             time.sleep(0.25)
         if temp_name not in Path(target).name:
             raise UIError(f"Could not set the export name (dialog shows '{target}').{_popup_hint(allow_export=False)}")
+    except PopupBlocked:
+        raise
     except UIError:
+        recover_popups("prepare export", automatic=False)
         close_export_dialog()  # leave CapCut as it was (an open dialog also blocks Quit)
         raise
+    recover_popups("start export", automatic=dismiss_popups_on_stuck)
     ok = _one("exportokbtn")
+    if not ok:
+        raise UIError("Export confirmation button disappeared.")
     click_abs(*_center(ok))
     t0 = time.time()
     last_popup_check = t0
@@ -1594,13 +1530,9 @@ def export_open_project(settings: dict[str, str], temp_name: str, timeout: float
                 pass  # the file is written; the finished dialog can stay open
             time.sleep(0.6)
             return {"file": target, "seconds": round(time.time() - t0, 1), "unchanged_settings": skipped}
-        if dismiss_popups_on_stuck and (gone or time.time() - last_popup_check >= 4.0):
+        if gone or time.time() - last_popup_check >= 4.0:
             last_popup_check = time.time()
-            try:
-                if inspect_popups(allow_export=False):
-                    dismiss_popups_detailed(max_rounds=2, allow_export=False)
-            except UIError:
-                pass
+            recover_popups("render export", automatic=dismiss_popups_on_stuck)
         # A busy CapCut (heavy 4K render, muxing near the end) can answer the accessibility read with a partial
         # tree, so the dialog seems to vanish for a moment (27/11/2026, at 94 %). Only call it closed when it is
         # missing several reads in a row AND no "Export-<name>" window is on screen (the window list does not

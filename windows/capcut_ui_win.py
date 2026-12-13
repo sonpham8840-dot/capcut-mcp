@@ -27,6 +27,27 @@ SHOTS = iw.SHOTS
 AREAS = iw.AREAS
 UIError = iw.UIError
 FocusError = iw.FocusError
+
+
+class PopupBlocked(UIError):
+    """A CapCut dialog that could not be closed blocks the step (same as capcut_ui.PopupBlocked on macOS)."""
+
+    def __init__(self, stage: str, popups: list[dict[str, Any]]):
+        self.stage = stage
+        self.popups = popups
+        title = (popups[0].get("title") or popups[0].get("role") or "untitled popup") if popups else "popup"
+        super().__init__(f"CapCut is blocked during {stage}: {title}. Resolve the popup before retrying.")
+
+
+def error_result(exc: Exception) -> dict[str, Any]:
+    out: dict[str, Any] = {"error": str(exc)}
+    if isinstance(exc, PopupBlocked):
+        out.update(error_code="CAPCUT_POPUP_BLOCKED", stage=exc.stage, popups=exc.popups,
+                   next_action="Inspect with capcut_dismiss_popups(dry_run=true) or resolve it in CapCut, then retry.")
+        if exc.stage == "render export":
+            out["next_action"] = ("Resolve the popup in CapCut and check whether the current render completes "
+                                  "before retrying.")
+    return out
 CAPCUT_BUNDLE = "CapCut.exe"
 DRAFT_ROOT = cpaths.DRAFT_ROOT
 area_box = iw.area_box
@@ -346,6 +367,14 @@ def dismiss_popups_detailed(max_rounds: int = 4, allow_export: bool = False, cli
 
 def dismiss_popups(max_rounds: int = 3, allow_export: bool = False) -> list[str]:
     return _dismissed_labels(dismiss_popups_detailed(max_rounds=max_rounds, allow_export=allow_export))
+
+
+def recover_popups(stage: str, automatic: bool = True, max_rounds: int = 2) -> list[str]:
+    """Close blocking dialogs (automatic) or only look (automatic=False); raise PopupBlocked if one stays open."""
+    report = dismiss_popups_detailed(max_rounds=max_rounds, dry_run=not automatic)
+    if report["still_open"]:
+        raise PopupBlocked(stage, report["still_open"])
+    return _dismissed_labels(report)
 
 
 # ------------------------------------------------------------------ launch / quit / projects

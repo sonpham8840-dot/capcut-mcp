@@ -4455,10 +4455,9 @@ def _open_in_editor(folder: Path, switch: bool, auto_relink: bool = False,
             out: dict[str, Any] = {"opened": _meta_name(folder) or folder.name, "already_open": True}
             if tl_meta:
                 out["timeline"] = tl_meta["name"]
-            if dismiss_popups:
-                pop = cui.dismiss_popups(max_rounds=2)
-                if pop:
-                    out["dismissed_popups"] = pop
+            pop = cui.recover_popups("resume editor", automatic=dismiss_popups)
+            if pop:
+                out["dismissed_popups"] = pop
             timer.lap("already_open_s")
             out["timings"] = timer.report()
             return out
@@ -4504,14 +4503,13 @@ def _open_in_editor(folder: Path, switch: bool, auto_relink: bool = False,
         dismissed.extend(lres.get("dismissed_popups") or [])
         tile = lres.get("project_tile")
     else:
-        if dismiss_popups:
-            dismissed.extend(cui.dismiss_popups(max_rounds=3, allow_export=False))
+        dismissed.extend(cui.recover_popups("find project", automatic=dismiss_popups, max_rounds=3))
         tile = None
     timer.lap("home_ready_s")
     if tile is None:
         tile = cui._tile(shown)
-    if tile is None and dismiss_popups:
-        newly_dismissed = cui.dismiss_popups(max_rounds=3, allow_export=False)
+    if tile is None:
+        newly_dismissed = cui.recover_popups("find project", automatic=dismiss_popups, max_rounds=3)
         if newly_dismissed:
             dismissed.extend(newly_dismissed)
             tile = cui._tile(shown)
@@ -4531,10 +4529,6 @@ def _open_in_editor(folder: Path, switch: bool, auto_relink: bool = False,
     out = {"opened": shown, "seconds": res["seconds"]}
     if tl_meta:
         out["timeline"] = tl_meta["name"]
-    if res.get("popups_still_open"):
-        out["popups_still_open"] = res["popups_still_open"]
-        out["warning"] = ("A CapCut popup is still open. Run capcut_dismiss_popups, or close it in CapCut, "
-                          "before other UI tools.")
     timer.lap("verify_s")
     out["timings"] = timer.report()
     if relink_summary:
@@ -4569,7 +4563,7 @@ def capcut_open_project(draft: str, switch: bool = False, auto_relink: bool = Tr
             _resolve(draft), switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups, timeline=timeline
         )
     except (DraftError, cui.UIError, cw.WriteError) as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
 
 
 @mcp.tool(name="capcut_preview_frame", annotations=READ_ONLY)
@@ -4616,7 +4610,7 @@ def capcut_preview_frame(time_s: float = 0.0, draft: str | None = None, switch: 
         timer.lap("image_s")
         return _ui_payload({"ok": True, "project": Path(cur).name, **pos, "timings": timer.report()}, (out, meta))
     except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
 
 
 def _preview_project(draft: str | None, switch: bool, auto_relink: bool = False,
@@ -4629,8 +4623,8 @@ def _preview_project(draft: str | None, switch: bool, auto_relink: bool = False,
         cur = cui.open_project_folder() if cui.capcut_pids() else None
         if timeline and cur:
             _open_in_editor(Path(cur), switch, auto_relink=auto_relink, dismiss_popups=dismiss_popups, timeline=timeline)
-        elif dismiss_popups and cur:
-            cui.dismiss_popups(max_rounds=2)
+        elif cur:
+            cui.recover_popups("preview", automatic=dismiss_popups)
     if not cur:
         raise cui.UIError("No project is open in CapCut; pass draft=... or use capcut_open_project.")
     info = json.loads(cw.draft_file(Path(cur)).read_text(encoding="utf-8-sig"))
@@ -4720,7 +4714,7 @@ def capcut_preview_grid(times_s: list[float], draft: str | None = None, switch: 
             info["note"] = f"{uncropped} tile(s) could not find the video canvas and show the player panel instead."
         return _ui_payload(info, (out, {"path": str(out), "size": {"width": sheet.width, "height": sheet.height}}))
     except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
 
 
 @mcp.tool(name="capcut_review_grid", annotations=READ_ONLY)
@@ -4929,6 +4923,7 @@ def capcut_export(
     import subprocess as _sp
     timer = Timings()
     render_copy = None
+    preserve_copy = False
     try:
         folder = _resolve(draft)
         info, tl_meta = ctim.resolve_timeline_info(folder, timeline)
@@ -5058,10 +5053,16 @@ def capcut_export(
                 "duration_s": round(float(meta.get("format", {}).get("duration", 0)), 3),
                 "project_duration_s": round(info.get("duration", 0) / 1_000_000, 3),
                 "size_mb": round(int(meta.get("format", {}).get("size", 0)) / 1e6, 2)}
-    except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
-        return {"error": str(e)}
-    finally:
+    except cui.PopupBlocked as exc:
+        preserve_copy = True
+        result = cui.error_result(exc)
         if render_copy is not None:
+            result["temporary_project"] = render_copy.name
+        return result
+    except (DraftError, cui.UIError, cw.WriteError, OSError, ValueError) as e:
+        return cui.error_result(e)
+    finally:
+        if render_copy is not None and not preserve_copy:
             try:
                 if cui.open_project_folder() == str(render_copy):
                     cui.quit_capcut()
@@ -5108,7 +5109,7 @@ def capcut_quit() -> dict[str, Any]:
         res["closed_project"] = Path(cur).name if cur else None
         return res
     except cui.UIError as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
 
 
 @mcp.tool(name="capcut_dismiss_popups", annotations=WRITE)
@@ -5122,15 +5123,14 @@ def capcut_dismiss_popups(
     """Detect, inspect, and safely dismiss unexpected blocking CapCut modal popups (such as 'Link media',
     'Version update', promo/tip sheets, or untitled modal dialogs) that can block UI automation.
 
-    By default only clicks explicit non-destructive buttons ('Close', 'Cancel', 'Not now', 'Later', 'Skip',
-    etc.) or info-only acknowledgements ('Got it', 'OK'), falls back to Escape or a secondary window's corner
-    close button, and verifies closure afterwards. Never clicks destructive, upgrade, payment, or account
-    buttons automatically. Export windows are ignored unless allow_export=true.
+    Automatically uses explicit dismiss actions and verifies closure before proceeding. A popup with only
+    ambiguous or consequential actions is reported for manual handling. Export windows are ignored by
+    default. Use click_button only after deciding which exact button to use.
 
     Args:
         max_rounds: Maximum number of stacked popups to dismiss (1-10, default 4).
         allow_export: Also inspect/close stuck Export dialogs (default False).
-        click_button: Explicitly click a named button on the topmost popup (e.g. "Continue"), then verify closure.
+        click_button: Click one unique exact button label on the popup, then verify closure.
         dry_run: Only inspect and report open popups (title, texts, buttons) without clicking or pressing keys.
     """
     if not cui.capcut_pids():
@@ -5512,6 +5512,7 @@ def capcut_export_parts(
     tmpdir = out.parent / f".{out.stem}_parts"
     tmpdir.mkdir(parents=True, exist_ok=True)
     made, files, errors = [], [], []
+    blocker = None
     try:
         for p in plan:
             name = f"zz_part{p['part']}_{folder.name}"[:60]
@@ -5527,6 +5528,8 @@ def capcut_export_parts(
                               overwrite=True, resolution=resolution, fps=fps, format=fmt, codec=codec, bitrate=bitrate,
                               switch=True, check_sources=False)
             if not e.get("ok"):
+                if e.get("error_code") == "CAPCUT_POPUP_BLOCKED":
+                    blocker = {**e, "part": p["part"]}
                 errors.append({"part": p["part"], "error": e.get("error")})
                 break
             p["file"] = e["file"]
@@ -5535,13 +5538,17 @@ def capcut_export_parts(
             files.append(e["file"])
         timer.lap("export_parts_s")
     finally:
-        if cui.capcut_pids():
-            cui.quit_capcut()
-        for pf in made:
-            try:
-                cw.trash_draft(pf)
-            except Exception as ex:  # noqa: BLE001
-                errors.append({"cleanup": pf.name, "error": str(ex)[:120]})
+        if blocker is None:
+            if cui.capcut_pids():
+                cui.quit_capcut()
+            for pf in made:
+                try:
+                    cw.trash_draft(pf)
+                except Exception as ex:  # noqa: BLE001
+                    errors.append({"cleanup": pf.name, "error": str(ex)[:120]})
+    if blocker is not None:
+        return {**blocker, "parts": plan, "part_files_in": str(tmpdir),
+                "temporary_projects": [folder.name for folder in made], "timings": timer.report()}
     timer.lap("cleanup_parts_s")
     if len(files) != len(plan):
         return {"error": "A part failed to export; nothing was joined.", "parts": plan, "errors": errors,
@@ -5617,7 +5624,7 @@ def capcut_open_and_watch(draft: str, seconds: float = 90.0, scrub: bool = True,
     try:
         folder = _resolve(draft)
     except DraftError as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
     lint = cval.validate(json.loads((cw.draft_file(folder)).read_text(encoding="utf-8")))
     t0 = time.monotonic()
     try:
@@ -5626,7 +5633,7 @@ def capcut_open_and_watch(draft: str, seconds: float = 90.0, scrub: bool = True,
         if not cui.capcut_pids():
             return {"stable": False, "quit_after_s": round(time.monotonic() - t0, 1), "while": "opening",
                     "detail": str(e), "lint": lint}
-        return {"error": str(e)}
+        return cui.error_result(e)
     info = json.loads((cw.draft_file(folder)).read_text(encoding="utf-8"))
     fps = float(info.get("fps") or 30)
     dur = int(info.get("duration") or 0) / 1e6
@@ -5641,6 +5648,8 @@ def capcut_open_and_watch(draft: str, seconds: float = 90.0, scrub: bool = True,
             try:
                 cui.seek(times[i % len(times)], fps, dismiss_popups_on_stuck=dismiss_popups)
                 seeks += 1
+            except cui.PopupBlocked as exc:
+                return cui.error_result(exc)
             except Exception:  # noqa: BLE001 - a failed seek is checked by the next liveness test
                 pass
             i += 1
@@ -6090,7 +6099,7 @@ def capcut_ui_scroll(
             shot = cui.capture(area if x is None and y is None else None)
         return _ui_payload(res, shot)
     except (cui.UIError, OSError) as e:
-        return {"error": str(e)}
+        return cui.error_result(e)
 
 
 @mcp.tool(name="capcut_list_markers", annotations=READ_ONLY)
