@@ -911,7 +911,7 @@ _SHALLOW_ROOTS = {"/", "/Volumes", "/Volumes/Media", "/Users", str(Path.home())}
 
 
 def _resolve_draft_path(folder: Path, p: str) -> str:
-    return _DRAFT_PH.sub(str(folder), p or "")
+    return _DRAFT_PH.sub(lambda _: str(folder), p or "")
 
 
 def _is_internal_capcut_path(p: str) -> bool:
