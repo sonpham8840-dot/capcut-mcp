@@ -39,6 +39,23 @@ class UIError(Exception):
     pass
 
 
+# CapCut builds the UI tools were checked on end to end (capcut_ui_selfcheck). Accessibility ids, the player
+# timecode, the Export dialog and the popups can change in any update; add a build here after the self-check passes.
+TESTED_CAPCUT = {"9.9.0", "9.9.7-beta1"}
+CAPCUT_APP = Path("/Applications/CapCut.app")
+
+
+def capcut_version() -> str | None:
+    """CapCut's build (CFBundleVersion, e.g. 9.9.7-beta1; the short version string lags behind on betas)."""
+    import plistlib
+    try:
+        with open(CAPCUT_APP / "Contents" / "Info.plist", "rb") as f:
+            info = plistlib.load(f)
+    except (OSError, ValueError):
+        return None
+    return str(info.get("CFBundleVersion") or info.get("CFBundleShortVersionString") or "") or None
+
+
 class PopupBlocked(UIError):
     def __init__(self, stage: str, popups: list[dict[str, Any]]):
         self.stage = stage

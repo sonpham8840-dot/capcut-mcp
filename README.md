@@ -1,11 +1,124 @@
 # CapCut MCP
 
-**Windows 10/11 x64** • [Cài đặt và build bản Windows](windows/README-WINDOWS.md) · 12 công cụ chỉ đọc, bao gồm trích xuất SRT.
+MCP server cho Claude Code đọc, sửa và điều khiển trực tiếp project CapCut desktop. Các tính năng chính:
 
-MCP server cho Claude Code đọc và sửa trực tiếp project CapCut desktop trên macOS (CapCut 9.9.x): dựng timeline, chữ, sticker, shape, hiệu ứng, màu, mask, keyframe, âm thanh, phụ đề, multi-timeline, vùng In / Out, preview và xuất video bằng chính CapCut.
+- dựng timeline, nhiều timeline trong một project;
+- chữ, sticker, shape, hiệu ứng, màu, mask, keyframe;
+- âm thanh, phụ đề tự động, vùng In / Out;
+- tìm take, tracking vật thể, kiểm tra vùng an toàn có dò mặt;
+- đóng gói / chuyển project;
+- preview đúng từng frame và xuất video bằng chính CapCut.
 
-- **Cài đặt:** xem [INSTALL.md](INSTALL.md) (`./install.sh`: đổi đường dẫn home trong `templates/`, đăng ký MCP, build + ký `CapCutHelper.app` từ `helper/`, build `bin/capcut-faces` từ `faces/`).
-- **Tài liệu từng tính năng:** [USAGE.md](USAGE.md).
-- **Ghi chú phát triển tiếp:** [HANDOFF.md](HANDOFF.md).
+| Nền tảng | CapCut đã kiểm | Số tool | Cài đặt |
+|---|---|---|---|
+| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1 | 150 | [INSTALL.md](INSTALL.md) |
+| **Windows 10/11 x64** | 10.0.0.4298 | 156 (bộ chung + bản Windows của các tool điều khiển giao diện) | [windows/README-WINDOWS.md](windows/README-WINDOWS.md) |
 
-Không có trong repo (tạo lại trên từng máy): `backups/`, `locks/`, `cache/`, `.venv-tracker/`, file binary đã build.
+Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khiển giao diện CapCut là phần riêng của từng bản:
+- **macOS:** `capcut_ui.py` + `CapCutHelper.app` (Accessibility).
+- **Windows:** `windows/capcut_ui_win.py` (UI Automation + SendInput).
+
+## Cài trên máy Mac
+
+1. Có quyền vào repo (private), rồi đăng nhập GitHub:
+
+   ```bash
+   brew install gh
+   ```
+
+   ```bash
+   gh auth login
+   ```
+
+2. Clone và cài:
+
+   ```bash
+   gh repo clone sonpham8840-dot/capcut-mcp ~/tools/capcut-mcp
+   ```
+
+   ```bash
+   zsh ~/tools/capcut-mcp/install.sh
+   ```
+
+   `install.sh` làm các việc sau:
+   - đặt git filter đường dẫn home cho `templates/`;
+   - đăng ký MCP `capcut`;
+   - build và ký `CapCutHelper.app` từ `helper/`;
+   - build `bin/capcut-faces` từ `faces/`.
+
+3. Cấp quyền **Accessibility** và **Screen & System Audio Recording** cho "CapCut MCP Helper" trong System Settings → Privacy & Security.
+4. Mở phiên Claude mới. Gọi `capcut_ui_status`, rồi `capcut_ui_selfcheck`.
+
+Chi tiết: [INSTALL.md](INSTALL.md). Bản Windows: [windows/README-WINDOWS.md](windows/README-WINDOWS.md).
+
+## Tự cập nhật
+
+Mỗi lần MCP khởi động (mở phiên Claude mới), server chạy nền `git fetch` + `merge --ff-only` từ GitHub. Bản mới được dùng từ phiên kế tiếp.
+
+**Bỏ qua cập nhật khi:**
+- máy offline;
+- máy có commit riêng chưa push;
+- file code sửa trên máy cũng bị bản mới sửa.
+
+**Xem trạng thái:** `capcut_ui_status` → `mcp_update`. **Tắt:** `CAPCUT_MCP_AUTO_UPDATE=0`.
+
+Nếu bản mới đổi `helper/`, MCP chỉ báo `helper_changed`. Khi đó chạy lại `install.sh` và cấp lại quyền.
+
+## Khi CapCut cập nhật: `capcut_ui_selfcheck`
+
+Phần điều khiển cửa sổ CapCut (mở project, tua, preview, xuất, đóng popup) dựa vào những thứ CapCut có thể đổi ở bất kỳ bản nào:
+- tên các nút trong cây accessibility;
+- timecode của player;
+- hộp thoại Export;
+- popup "Link media".
+
+Vì vậy:
+- **Cảnh báo bản lạ:** `capcut_ui_status` báo `version_warning` khi bản CapCut đang cài chưa có trong `TESTED_CAPCUT`:
+  - macOS: trong `capcut_ui.py`;
+  - Windows: trong `windows/capcut_ui_win.py`.
+- **Chạy selfcheck:** `capcut_ui_selfcheck` chạy thật từ đầu đến cuối trên project tạm `zz_mcp_selfcheck`, mất khoảng 40 s trên Mac. Kết quả báo đạt / lỗi cho từng bước.
+- **Điều kiện chạy:** cần đóng mọi project thật trước; tool từ chối chạy khi một project không phải `zz_*` đang mở.
+
+Các bước của bản Mac:
+
+| Bước | Kiểm gì |
+|---|---|
+| `capcut_version` | Bản CapCut (CFBundleVersion) có trong `TESTED_CAPCUT` |
+| `helper_permissions` | CapCutHelper có quyền Accessibility + Screen Recording |
+| `quit`, `create_draft`, `write_draft` | Thoát CapCut, tạo project tạm (clip test 3 s + chữ) |
+| `open_project` | Mở project từ màn hình Home |
+| `editor_controls` | Thấy nút Export và timeline trong cây accessibility |
+| `timecode_and_seek` | Tua 3 điểm, đọc timecode đúng từng frame |
+| `export` | Xuất 1080P mp4, đúng 3 s |
+| `popup_reported`, `popup_dismissed` | Project có file thiếu: báo `CAPCUT_POPUP_BLOCKED` khi tắt tự đóng, tự đóng "Link media" khi bật (tắt bằng `popup_check=false`) |
+
+Xong thì CapCut được thoát, project tạm chuyển vào Thùng rác.
+
+Nếu chỉ còn bước `capcut_version` lỗi, tức là mọi bước đều chạy được trên bản CapCut mới. Khi đó thêm bản đó vào `TESTED_CAPCUT` rồi commit. Nếu bước khác lỗi, đừng dùng các tool điều khiển giao diện cho tới khi sửa xong. Đọc và sửa draft trên đĩa vẫn dùng được bình thường.
+
+Bản Windows có các bước tương tự (không có bước kiểm quyền và popup). Bản đó còn trả lại cài đặt hộp Export trong registry sau khi xuất.
+
+## Kiểm thử
+
+- **Smoke test** (không cần CapCut; phần ghi draft tự bỏ qua khi CapCut đang mở):
+
+  ```bash
+  cd ~/tools/capcut-mcp && uv run --quiet --no-project --python 3.12 --with 'mcp>=2.3,<3' --with pillow --with fonttools --with numpy --with pyobjc-framework-Vision python tests/smoke_test.py
+  ```
+
+  Bản Windows: `python tests/smoke_test.py` và `python windows/smoke_test.py`.
+- **CI GitHub** (`.github/workflows/test.yml`): pyflakes, smoke test trên runner macOS và Windows. Runner không có CapCut.
+- **Với CapCut thật:**
+  - `capcut_ui_selfcheck`;
+  - checklist đầy đủ (phụ đề, dò mặt, tracking, đóng gói…): [TESTING-MAC.md](TESTING-MAC.md).
+
+## Tài liệu
+
+- [USAGE.md](USAGE.md): từng tính năng, tham số, giới hạn.
+- [HANDOFF.md](HANDOFF.md): ghi chú cho người (hoặc Claude) phát triển tiếp: kiến trúc, quy tắc, lỗi đã gặp.
+- [INSTALL.md](INSTALL.md): cài và cập nhật trên macOS.
+- [windows/README-WINDOWS.md](windows/README-WINDOWS.md): cài, build và khác biệt của bản Windows.
+
+**Quy trình sửa:** sửa trên một máy, chạy smoke test, commit và push lên `main`. Máy khác tự kéo về ở phiên Claude sau.
+
+Không có trong repo, mỗi máy tự tạo lại: `backups/`, `locks/`, `cache/`, `.venv-tracker/`, các file binary đã build.

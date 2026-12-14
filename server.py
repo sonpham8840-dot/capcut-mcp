@@ -5175,6 +5175,11 @@ def capcut_ui_status(request_permissions: bool = False) -> dict[str, Any]:
                 pass
     except cui.UIError as e:
         return {"error": str(e)}
+    res["capcut_version"] = cui.capcut_version()
+    if res["capcut_version"] and res["capcut_version"] not in cui.TESTED_CAPCUT:
+        res["version_warning"] = (f"CapCut {res['capcut_version']} has not been checked with this MCP (tested: "
+                                  f"{', '.join(sorted(cui.TESTED_CAPCUT))}). Run capcut_ui_selfcheck before "
+                                  "relying on open / preview / export.")
     res["sessions"] = clock.status()
     try:
         import capcut_update
@@ -5185,6 +5190,27 @@ def capcut_ui_status(request_permissions: bool = False) -> dict[str, Any]:
         pass
     res["areas"] = {k: dict(zip(("x0", "y0", "x1", "y1"), v)) for k, v in cui.AREAS.items()}
     return res
+
+
+@mcp.tool(name="capcut_ui_selfcheck", annotations=WRITE)
+@_ui_locked
+def capcut_ui_selfcheck(popup_check: bool = True) -> dict[str, Any]:
+    """Check that the tools which drive CapCut's window still work with the installed CapCut build (run it after
+    CapCut updates, or when open / preview / export fail). Takes about a minute: checks CapCutHelper's permissions,
+    quits CapCut, makes a throwaway project zz_mcp_selfcheck (3 s test clip + text), opens it, checks the editor's
+    controls, reads the player timecode at three moments, exports it (1080P mp4), then (popup_check) opens a second
+    throwaway project with a missing source to check the 'Link media' popup is reported and dismissed. Quits CapCut
+    and moves both projects to the Trash. Refuses while a project that is not zz_* is open. Reports each step
+    (capcut_version, helper_permissions, quit, open_project, editor_controls, timecode_and_seek, export,
+    popup_reported, popup_dismissed) with ok / detail; failed lists the broken ones.
+
+    Args:
+        popup_check: Also check the 'Link media' popup handling (adds ~20 s).
+    """
+    import sys as _sys
+
+    import capcut_selfcheck
+    return capcut_selfcheck.run(_sys.modules[__name__], popup_check=popup_check)
 
 
 @mcp.tool(name="capcut_audio_check", annotations=READ_ONLY)

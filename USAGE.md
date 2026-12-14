@@ -855,3 +855,17 @@ MCP cũng bảo trì cache của ứng dụng CapCut khi kết nối và kiểm 
 ### Khi một popup chặn công việc
 
 Lỗi `CAPCUT_POPUP_BLOCKED` trả `stage`, tiêu đề, nội dung và các nút CapCut đưa ra qua Accessibility. Dùng `capcut_dismiss_popups(dry_run=true)` để đọc lại. Nếu không có nút đóng rõ nghĩa, xử lý hộp thoại trong CapCut rồi gọi lại thao tác. Khi popup xuất hiện lúc đang render, kiểm tra lần xuất hiện tại sau khi đóng popup. Nếu export dùng project tạm, lỗi trả tên project đó ở `temporary_project`.
+
+## Tự kiểm sau khi CapCut cập nhật: `capcut_ui_selfcheck` (14/12/2026)
+
+`capcut_ui_selfcheck(popup_check=True)` chạy thật các tool điều khiển CapCut trên project tạm `zz_mcp_selfcheck` (clip test 3 s + chữ "Self-check"):
+- kiểm quyền CapCutHelper;
+- thoát CapCut, mở project;
+- thấy nút Export và timeline;
+- tua 3 điểm và đọc đúng timecode;
+- xuất 1080P mp4 đúng 3 s;
+- với `popup_check`, mở `zz_mcp_selfcheck_popup` có file nguồn thiếu: phải báo `CAPCUT_POPUP_BLOCKED` khi `dismiss_popups=false`, rồi tự đóng được "Link media".
+
+Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed, next_action}`. Khoảng 37–40 s; CapCut được thoát, hai project tạm vào Thùng rác, file tạm ở `cache/selfcheck/`. Từ chối khi đang mở project không phải `zz_*`.
+- **Lưu ý:** bước export chọn 1080P / mp4 / H.264 nên hộp Export của CapCut sẽ nhớ các lựa chọn này.
+- **Cảnh báo bản lạ:** `capcut_ui_status` trả `capcut_version` và `version_warning` khi bản chưa có trong `TESTED_CAPCUT` (`capcut_ui.py`).

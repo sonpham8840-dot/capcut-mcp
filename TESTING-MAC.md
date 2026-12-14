@@ -140,3 +140,7 @@ git checkout main
 Mở phiên Claude mới sau khi đổi nhánh để MCP chạy lại đúng code.
 
 **Dọn dẹp:** xoá `zz_mac_test` bằng `capcut_trash_draft` (hoặc trong CapCut) và thư mục `~/Movies/mcp-test/` nếu không cần nữa.
+
+---
+
+**Cách nhanh (14/12/2026):** `capcut_ui_selfcheck` tự chạy phần lõi của bước 4 (mở, tua, xuất, popup) trong khoảng 40 s. Checklist trên vẫn dùng khi cần thử phụ đề, dò mặt, tracking, đóng gói.

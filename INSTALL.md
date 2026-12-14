@@ -1,6 +1,6 @@
 # Cài CapCut MCP trên máy khác
 
-MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (138 tool: tạo draft, nhiều timeline trong một project, tạo/ẩn/mute track, thêm clip / chữ / sticker / shape / audio, keyframe, transition, hiệu ứng, màu, mask, crop, tốc độ, phụ đề, text template, style dựng, tìm take, tìm chỗ đọc vấp, cắt dồn timeline, chèn B-roll, tự động tìm & relink source thiếu, tự tắt popup `'Link media'`, kiểm tra âm thanh, xuất phụ đề SRT / VTT và stem âm thanh, preview, xuất video…). Chi tiết từng tính năng ở `USAGE.md`. Ghi chú cho người (hoặc Claude) phát triển tiếp ở `HANDOFF.md`.
+MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (150 tool: tạo draft, nhiều timeline trong một project, tạo/ẩn/mute track, thêm clip / chữ / sticker / shape / audio, keyframe, transition, hiệu ứng, màu, mask, crop, tốc độ, phụ đề, text template, style dựng, tìm take, tìm chỗ đọc vấp, cắt dồn timeline, chèn B-roll, tự động tìm & relink source thiếu, tự tắt popup `'Link media'`, kiểm tra âm thanh, xuất phụ đề SRT / VTT và stem âm thanh, preview, xuất video…). Chi tiết từng tính năng ở `USAGE.md`. Ghi chú cho người (hoặc Claude) phát triển tiếp ở `HANDOFF.md`.
 
 > **Windows:** xem `windows/README-WINDOWS.md` (bản EXE trong ZIP, hoặc chạy từ mã nguồn bằng `windows\setup.ps1`; cùng repo, cùng nhánh `main`; bản Windows chưa tự cập nhật, chạy `git pull` rồi mở phiên mới). Phần dưới đây là cho macOS.
 
@@ -44,3 +44,6 @@ MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (
 2. `gh repo clone sonpham8840-dot/capcut-mcp ~/tools/capcut-mcp` rồi `zsh ~/tools/capcut-mcp/install.sh`.
 3. Từ đó MCP tự `git pull` mỗi lần khởi động (mở phiên Claude mới); bản mới dùng từ phiên kế tiếp. Xem trạng thái bằng `capcut_ui_status` (mục `mcp_update`). Tắt: đặt biến môi trường `CAPCUT_MCP_AUTO_UPDATE=0` cho MCP.
 4. Nếu bản mới báo `helper_changed`: chạy lại `install.sh` và cấp lại quyền Accessibility + Screen Recording cho "CapCut MCP Helper".
+
+## Sau khi CapCut cập nhật
+Gọi `capcut_ui_selfcheck` (khoảng 40 s, đóng project thật trước). `capcut_ui_status` báo `version_warning` khi bản CapCut chưa được kiểm. Nếu chỉ còn bước `capcut_version` lỗi, thêm bản đó vào `TESTED_CAPCUT` trong `capcut_ui.py`, commit và push.
