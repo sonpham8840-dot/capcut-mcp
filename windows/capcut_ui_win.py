@@ -50,6 +50,15 @@ def error_result(exc: Exception) -> dict[str, Any]:
     return out
 CAPCUT_BUNDLE = "CapCut.exe"
 DRAFT_ROOT = cpaths.DRAFT_ROOT
+# CapCut builds the UI tools were checked on end to end (capcut_ui_selfcheck). Window classes, shortcuts, the
+# timecode's look and the Export window can change in any update: run the self-check, then add the build here.
+TESTED_CAPCUT = {"10.0.0.4298"}
+
+
+def capcut_version() -> str | None:
+    """Installed CapCut build (the newest folder under %LOCALAPPDATA%\\CapCut\\Apps)."""
+    d = cpaths.app_dir()
+    return d.name if (d / "CapCut.exe").is_file() else None
 area_box = iw.area_box
 
 _RECT_CACHE = SHOTS / "canvas_rects.json"

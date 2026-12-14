@@ -64,7 +64,8 @@ async def main():
                              "capcut_preview_grid", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch",
                              "capcut_export_parts", "capcut_auto_captions", "capcut_find_takes", "capcut_track_object",
                              "capcut_rename_draft", "capcut_duplicate_draft", "capcut_trash_draft",
-                             "capcut_package_project", "capcut_import_package", "capcut_export_basic"):
+                             "capcut_package_project", "capcut_import_package", "capcut_export_basic",
+                             "capcut_ui_selfcheck"):
                     assert name in registry, name
                 assert registry["capcut_ui_screenshot"].annotations.read_only_hint
                 assert not registry["capcut_ui_key"].annotations.read_only_hint

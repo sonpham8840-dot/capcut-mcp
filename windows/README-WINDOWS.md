@@ -1,6 +1,6 @@
 # CapCut MCP cho Windows x64
 
-Server chạy qua stdio. MCP client sẽ mở tiến trình khi kết nối. Bản Windows có đủ bộ công cụ của bản macOS (155 tool): đọc và sửa draft, mở project, xem frame, xuất video bằng chính CapCut, phụ đề tự động bằng Whisper, theo dõi vật thể bằng SAM 2.1, kiểm tra vùng an toàn có nhận diện khuôn mặt, đóng gói và chuyển project. Ngoài ra có các tool riêng điều khiển giao diện CapCut bằng phím, lăn chuột và click thật.
+Server chạy qua stdio. MCP client sẽ mở tiến trình khi kết nối. Bản Windows có đủ bộ công cụ của bản macOS (156 tool): đọc và sửa draft, mở project, xem frame, xuất video bằng chính CapCut, phụ đề tự động bằng Whisper, theo dõi vật thể bằng SAM 2.1, kiểm tra vùng an toàn có nhận diện khuôn mặt, đóng gói và chuyển project. Ngoài ra có các tool riêng điều khiển giao diện CapCut bằng phím, lăn chuột và click thật.
 
 ## Chạy bản ZIP
 
@@ -45,6 +45,10 @@ CapCut cho Windows (10.0, Qt) không mở cây accessibility cho phần mềm kh
 - **Xuất video**: CapCut lưu lựa chọn trong hộp Export tại registry `HKCU\Software\Bytedance\CapCut\Modules\Export` và đọc lại khi mở hộp thoại. Server đọc thư mục xuất từ đó; nếu bạn yêu cầu độ phân giải, bitrate, codec hoặc định dạng khác với lần xuất trước, server ghi giá trị mới vào đúng các khoá này (như khi bạn chọn trong hộp thoại) trước khi mở Export. FPS luôn theo project. Sau đó server gõ tên tạm, bấm Export, chờ file ghi xong, đóng màn hình chia sẻ (không bấm Share) và chuyển file đến nơi yêu cầu.
 - **Phím tắt**: dùng bộ phím mặc định của CapCut (Ctrl+E xuất, Shift+Z vừa khung timeline, Home/End, mũi tên). Nếu bạn đổi phím tắt trong CapCut, các tool giao diện có thể không chạy đúng.
 - `capcut_export_basic`: bản render nhanh bằng FFmpeg không cần CapCut (chỉ cắt ghép, âm thanh, chữ đơn giản) để xem nháp.
+
+## Sau khi CapCut cập nhật
+
+Các tool mở project, xem frame và xuất video điều khiển giao diện CapCut, nên có thể hỏng khi CapCut đổi phiên bản. `capcut_ui_status` hiện `capcut_version` và cảnh báo `version_warning` nếu bản CapCut chưa được kiểm tra với MCP này. Khi đó gọi `capcut_ui_selfcheck`: nó thoát CapCut, tạo project tạm `zz_mcp_selfcheck`, mở, tua 3 điểm, xuất thử, trả lại cài đặt Export như cũ, rồi xoá project tạm vào Thùng rác (khoảng 30 giây). Tool từ chối chạy khi đang mở một project thật. Kết quả liệt kê từng bước đạt / lỗi; bước nào lỗi thì đừng dùng các tool giao diện cho tới khi được sửa (sửa draft trên đĩa vẫn dùng bình thường).
 
 ## Điều khiển giao diện CapCut bằng phím và chuột
 

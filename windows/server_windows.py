@@ -406,7 +406,8 @@ core._resolve = _resolve_core
 UNAVAILABLE = set(os.environ.get("CAPCUT_MCP_SKIP_TOOLS", "").split())
 # Windows versions of these (more options, or Windows-only) are kept over the shared ones.
 WINDOWS_OWN = {"capcut_windows_status", "capcut_get_srt", "capcut_ui_status", "capcut_ui_screenshot",
-               "capcut_ui_scroll", "capcut_ui_key", "capcut_ui_type", "capcut_ui_click", "capcut_export_basic"}
+               "capcut_ui_scroll", "capcut_ui_key", "capcut_ui_type", "capcut_ui_click", "capcut_export_basic",
+               "capcut_ui_selfcheck"}
 core.BATCH_TOOLS = core.BATCH_TOOLS - UNAVAILABLE
 
 
@@ -426,6 +427,11 @@ def capcut_ui_status() -> dict:
                           for w in kinds if w["kind"] in ("export", "popup")]
         cur = capcut_ui_win.open_project_folder() if kinds else None
         out["open_project"] = Path(cur).name if cur else None
+        out["capcut_version"] = capcut_ui_win.capcut_version()
+        if out["capcut_version"] and out["capcut_version"] not in capcut_ui_win.TESTED_CAPCUT:
+            out["version_warning"] = (f"CapCut {out['capcut_version']} has not been checked with this MCP (tested: "
+                                      f"{', '.join(sorted(capcut_ui_win.TESTED_CAPCUT))}). Run capcut_ui_selfcheck "
+                                      "before relying on open / preview / export.")
         return out
     except Exception as exc:
         return {"error": str(exc)}
@@ -553,6 +559,22 @@ def capcut_export_basic(draft: str, output_path: str, timeline: str | None = Non
         return render_windows.render(folder, info, output_path, overwrite, fps, resolution, timeout_s)
     except Exception as exc:
         return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_ui_selfcheck", annotations=UI_WRITE)
+def capcut_ui_selfcheck() -> dict:
+    """Check that the tools which drive CapCut's window still work with the installed CapCut build (run it after
+    CapCut updates, or when open / preview / export fail). Takes about a minute: quits CapCut, makes a throwaway
+    project zz_mcp_selfcheck, opens it, reads the player timecode at three moments, exports it, then puts the Export
+    dialog's saved settings back, quits CapCut and moves the project to the Recycle Bin. Refuses while a project
+    that is not zz_* is open. Reports each step (capcut_version, quit, open_project, window_classes,
+    timecode_and_seek, export...) with ok / detail."""
+    import selfcheck_windows
+    try:
+        with locks.UI.hold("capcut_ui_selfcheck", 180):
+            return selfcheck_windows.run(core)
+    except locks.LockBusy as exc:
+        return {"error": f"CapCut's window is busy: {exc}"}
 
 
 # Every shared tool (macOS feature set) not replaced above.
