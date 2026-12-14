@@ -3,17 +3,36 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $Venv = Join-Path $Root '.venv'
 $Python = Join-Path $Venv 'Scripts\python.exe'
+function Test-RealPython([string]$Exe, [string[]]$Pre = @()) {
+    # Windows ships a python.exe in WindowsApps that only opens the Microsoft Store (exit 9009): skip it.
+    try { & $Exe @Pre -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>$null }
+    catch { return $false }
+    return $LASTEXITCODE -eq 0
+}
+function Find-Uv {
+    $cmd = Get-Command uv -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $hit = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Filter uv.exe -Recurse `
+        -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($hit) { return $hit.FullName }
+    foreach ($p in (Join-Path $HOME '.local\bin\uv.exe'), (Join-Path $HOME '.cargo\bin\uv.exe')) {
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    return $null
+}
 if (-not (Test-Path -LiteralPath $Python)) {
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        & py -3 -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'
-        if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 or newer is required.' }
+    $uv = Find-Uv
+    if ((Get-Command py -ErrorAction SilentlyContinue) -and (Test-RealPython 'py' @('-3'))) {
         & py -3 -m venv $Venv
-    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
-        & python -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'
-        if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 or newer is required.' }
+    } elseif ((Get-Command python -ErrorAction SilentlyContinue) -and (Test-RealPython 'python')) {
         & python -m venv $Venv
+    } elseif ($uv) {
+        Write-Host "No Python 3.11+ found: uv creates the environment with its own Python 3.12."
+        & $uv venv --seed --python 3.12 $Venv
     } else {
-        throw 'Install Python 3.11 or newer and enable its launcher or PATH.'
+        throw ('No Python 3.11+ found (the python.exe in WindowsApps only opens the Microsoft Store). Install ' +
+               'Python 3.12 x64 from python.org, or uv (winget install astral-sh.uv; also needed for captions), ' +
+               'then run this script again.')
     }
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
 }

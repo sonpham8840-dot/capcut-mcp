@@ -24,7 +24,7 @@ Mặc định server tìm trong `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lv
 
 ## Chạy từ mã nguồn và build
 
-Giữ nguyên cấu trúc repo vì server dùng chung mã ở thư mục gốc (server.py và các module capcut_*). Cài Python 3.11+ x64 (đã thử Python 3.12 trên Windows 11). Từ thư mục windows chạy các lệnh sau.
+Giữ nguyên cấu trúc repo vì server dùng chung mã ở thư mục gốc (server.py và các module capcut_*). Cần Python 3.11+ x64 (đã thử 3.12) **hoặc** chỉ cần uv (`winget install astral-sh.uv`): khi máy không có Python thật (python.exe trong WindowsApps chỉ mở Microsoft Store), `setup.ps1` dùng uv tạo `.venv` với Python 3.12 do uv tự tải. Đã thử cài sạch từ `main` theo cách này ngày 14/12/2026: khoảng 40 giây, smoke test đạt. Từ thư mục windows chạy các lệnh sau.
 
 ~~~powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
