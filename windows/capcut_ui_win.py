@@ -377,6 +377,15 @@ def recover_popups(stage: str, automatic: bool = True, max_rounds: int = 2) -> l
     return _dismissed_labels(report)
 
 
+def _popup_watch(stage: str, automatic: bool, seen: dict[str, Any], max_rounds: int = 2) -> list[str]:
+    """For polling loops: a window that is only passing through (CapCut draws loaders and toasts for a moment)
+    is not a popup yet. Act (close it, or raise PopupBlocked) once the same window is there on two looks."""
+    sigs = {p["sig"] for p in inspect_popups()}
+    stay = sigs & seen.get("sigs", set())
+    seen["sigs"] = sigs
+    return recover_popups(stage, automatic, max_rounds) if stay else []
+
+
 # ------------------------------------------------------------------ launch / quit / projects
 def open_project_folder() -> str | None:
     opened = cpaths.open_draft_folders(DRAFT_ROOT)
@@ -578,15 +587,18 @@ def click_project_tile(name: str, timeout: float = 90, tile: dict[str, Any] | No
     player is drawn. If another project opened (the list was re-sorted), it is closed again and an error says so."""
     t = tile or _tile(name)
     dismissed: list[str] = []
-    if not t and dismiss_popups_on_open:
-        dismissed = dismiss_popups(max_rounds=3)
-        t = _tile(name)
+    if not t:
+        dismissed.extend(recover_popups("find project", automatic=dismiss_popups_on_open, max_rounds=3))
+        if dismissed:
+            t = _tile(name)
     if not t:
         raise UIError(f"Project '{name}' is not among the tiles drawn on CapCut's home screen.{_popup_hint()}")
     home = _one_kind("home")
     click_abs(t["x"] + t["w"] / 2, t["y"] + t["h"] / 2, target=home["handle"] if home else None)
     t0 = time.monotonic()
     want = Path(t["folder"]) if t.get("folder") else None
+    seen: dict[str, Any] = {}
+    next_popup_check = t0 + 1.5
     while time.monotonic() - t0 < timeout:
         time.sleep(0.3)
         cur = open_project_folder()
@@ -596,17 +608,15 @@ def click_project_tile(name: str, timeout: float = 90, tile: dict[str, Any] | No
                 raise UIError(f"CapCut opened '{Path(cur).name}' instead of '{name}' (its project list changed); "
                               "closed it again. Retry.")
             _wait_player(max(5.0, timeout - (time.monotonic() - t0)))
-            if dismiss_popups_on_open:
-                dismissed += dismiss_popups(max_rounds=2)
+            time.sleep(0.8)  # a late 'Link media' dialog comes up just after the editor
+            dismissed.extend(recover_popups("open project", automatic=dismiss_popups_on_open))
             out: dict[str, Any] = {"ok": True, "seconds": round(time.monotonic() - t0, 1), "clicks": 1}
             if dismissed:
                 out["dismissed_popups"] = list(dict.fromkeys(dismissed))
-            still = inspect_popups()
-            if still:
-                out["popups_still_open"] = _public_popups(still)
             return out
-        if dismiss_popups_on_open and inspect_popups():
-            dismissed += dismiss_popups(max_rounds=2)
+        if time.monotonic() >= next_popup_check:
+            dismissed.extend(_popup_watch("open project", dismiss_popups_on_open, seen))
+            next_popup_check = time.monotonic() + 1.5
     raise UIError("The editor did not open in time." + _popup_hint())
 
 
@@ -920,8 +930,7 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
     (Shift+arrow for big steps) until the player timecode shows the target."""
     ifps = int(round(fps))
     target = int(round(time_s * fps))
-    if dismiss_popups_on_stuck and inspect_popups():
-        dismiss_popups_detailed(max_rounds=2)
+    recover_popups("seek", automatic=dismiss_popups_on_stuck)
     ed, _ = _editor_img()
     if fit:
         _act("quicklyAdjustZoomFit")
@@ -929,8 +938,7 @@ def seek(time_s: float, fps: float, fit: bool = True, dismiss_popups_on_stuck: b
 
     def now() -> int:
         p = progress()
-        if p is None and dismiss_popups_on_stuck and inspect_popups():
-            dismiss_popups_detailed(max_rounds=2)
+        if p is None and recover_popups("seek", automatic=dismiss_popups_on_stuck):
             p = progress()
         if p is None:
             raise UIError("Cannot read the player timecode." + _popup_hint())
@@ -1120,18 +1128,22 @@ def _open_export_window(dismiss_popups_on_stuck: bool) -> dict[str, Any]:
     exp = _one_kind("export")
     if exp:
         return exp
+    seen: dict[str, Any] = {}
     for attempt in range(2):
-        if dismiss_popups_on_stuck and inspect_popups():
-            dismiss_popups_detailed(max_rounds=3)
+        recover_popups("open export dialog", automatic=dismiss_popups_on_stuck, max_rounds=3)
         if not in_editor():
             raise UIError("No project is open in CapCut's editor." + _popup_hint())
         _act("exportVideo")
-        t0 = time.time()
+        t0 = next_popup_check = time.time()
         while time.time() - t0 < 12:
             exp = _one_kind("export")
             if exp:
                 time.sleep(1.2)  # the dialog fills in its fields a moment after it appears
                 return _one_kind("export") or exp
+            if time.time() >= next_popup_check:
+                # e.g. CapCut's alert for a project with nothing to export: report it instead of a timeout
+                _popup_watch("open export dialog", dismiss_popups_on_stuck, seen)
+                next_popup_check = time.time() + 1.0
             time.sleep(0.2)
     raise UIError(f"The export dialog did not open. Visible windows: {', '.join(_window_titles()) or 'none'}."
                   + _popup_hint())
@@ -1176,7 +1188,10 @@ def export_open_project(settings: dict[str, Any], temp_name: str, timeout: float
             raise UIError("Could not type the export name into CapCut's Export window." + _popup_hint())
         before = set(folder.glob(f"{temp_name}*")) if folder.is_dir() else set()
         rect0 = iw._client_rect(h)
+        recover_popups("start export", automatic=dismiss_popups_on_stuck)
         click_abs(x + w * _EXPORT_BTN[0], y + hh * _EXPORT_BTN[1], target=h)
+    except PopupBlocked:
+        raise  # leave the dialog and the popup as they are for the user to resolve
     except UIError:
         close_export_dialog()
         raise
@@ -1207,10 +1222,9 @@ def export_open_project(settings: dict[str, Any], temp_name: str, timeout: float
                               + (f" CapCut wrote {', '.join(other)} instead." if other else "") + _popup_hint())
         else:
             missing = 0
-        if dismiss_popups_on_stuck and time.time() - last_popup_check >= 4.0:
+        if time.time() - last_popup_check >= 4.0:
             last_popup_check = time.time()
-            if inspect_popups():
-                dismiss_popups_detailed(max_rounds=2)
+            recover_popups("render export", automatic=dismiss_popups_on_stuck)
         if not started and alive and time.time() - t0 > 30 and iw._client_rect(h) == rect0:
             close_export_dialog()
             raise UIError(f"CapCut did not start exporting (no file appeared in {folder}).{_popup_hint()}")
