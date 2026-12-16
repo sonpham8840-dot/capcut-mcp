@@ -11,8 +11,18 @@ Edits need CapCut to be closed, and every edit backs up the draft first.
 
 from __future__ import annotations
 
-import json
 import os
+import sys
+
+if (__name__ == "__main__" and not os.environ.get("CAPCUT_MCP_SUPERVISED")
+        and os.environ.get("CAPCUT_MCP_SUPERVISOR", "1").strip().lower() not in ("0", "false", "no", "off")):
+    # Run behind capcut_supervisor: it starts this file again as a child (CAPCUT_MCP_SUPERVISED=1), pulls updates
+    # once a day and restarts the child when idle, so a long session picks up new code without being reopened.
+    import capcut_supervisor
+    capcut_supervisor.main()
+    sys.exit(0)
+
+import json
 import subprocess
 import re
 import tempfile
@@ -5389,6 +5399,29 @@ def capcut_ui_selfcheck(popup_check: bool = True) -> dict[str, Any]:
     return capcut_selfcheck.run(_sys.modules[__name__], popup_check=popup_check)
 
 
+@mcp.tool(name="capcut_mcp_update", annotations=WRITE)
+def capcut_mcp_update(check: bool = True) -> dict[str, Any]:
+    """Check GitHub for a newer version of this MCP now, instead of waiting for the daily check, and fast-forward
+    to it. In a normal session (the server runs behind capcut_supervisor) the server restarts itself a few seconds
+    after this call returns, as soon as no other request is running, and the tool list is reloaded: the new code
+    is used in this same session. Skips (and says why) when offline, when this copy has its own commits, or when
+    files edited here are also changed by the update. check=false only reports the last status.
+
+    Args:
+        check: Fetch and update now (default). False: return the last saved status only.
+    """
+    import capcut_update
+    supervised = bool(os.environ.get("CAPCUT_MCP_SUPERVISED"))
+    st = capcut_update.update(supervised=supervised) if check else (capcut_update.status() or {})
+    st = dict(st)
+    st["supervised"] = supervised
+    if st.get("state") == "updated":
+        st["note"] = ("The server restarts itself in a few seconds, when idle, and the tool list is reloaded; the new "
+                      "code is used in this session." if supervised else
+                      "Not running behind the supervisor: the new code is used from the next session.")
+    return st
+
+
 @mcp.tool(name="capcut_audio_check", annotations=READ_ONLY)
 def capcut_audio_check(draft: str | None = None, file: str | None = None, target_lufs: float = -14.0,
                        max_true_peak: float = -1.0, music_gap_lu: float = 15.0,
@@ -6409,7 +6442,8 @@ def capcut_check_render(path: str, width: int | None = None, height: int | None 
 if __name__ == "__main__":
     if not DRAFT_ROOT.exists():
         raise SystemExit(f"CapCut draft folder not found: {DRAFT_ROOT} (set CAPCUT_DRAFT_ROOT)")
-    import capcut_update
-    capcut_update.start_background()  # git pull from the repo; new code is used from the next session
+    if not os.environ.get("CAPCUT_MCP_SUPERVISED"):
+        import capcut_update
+        capcut_update.start_background()  # unsupervised: git pull now, new code from the next session
     ccache.start_background(cw.HERE / "cache", cui.SHOTS, clib.CACHE, DRAFT_ROOT)
     mcp.run()

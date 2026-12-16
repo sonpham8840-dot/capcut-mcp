@@ -11,8 +11,8 @@ MCP server cho Claude Code đọc, sửa và điều khiển trực tiếp proje
 
 | Nền tảng | CapCut đã kiểm | Số tool | Cài đặt |
 |---|---|---|---|
-| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1, 10.0.7-beta1 | 150 | [INSTALL.md](INSTALL.md) |
-| **Windows 10/11 x64** | 10.0.0.4298 | 156 (bộ chung + bản Windows của các tool điều khiển giao diện) | [windows/README-WINDOWS.md](windows/README-WINDOWS.md) |
+| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1, 10.0.7-beta1 | 152 | [INSTALL.md](INSTALL.md) |
+| **Windows 10/11 x64** | 10.0.0.4298 | bộ chung + 7 tool riêng Windows (bản Windows của các tool điều khiển giao diện) | [windows/README-WINDOWS.md](windows/README-WINDOWS.md) |
 
 Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khiển giao diện CapCut là phần riêng của từng bản:
 - **macOS:** `capcut_ui.py` + `CapCutHelper.app` (Accessibility).
@@ -53,14 +53,22 @@ Chi tiết: [INSTALL.md](INSTALL.md). Bản Windows: [windows/README-WINDOWS.md]
 
 ## Tự cập nhật
 
-Mỗi lần MCP khởi động (mở phiên Claude mới), server chạy nền `git fetch` + `merge --ff-only` từ GitHub. Bản mới được dùng từ phiên kế tiếp.
+MCP chạy sau một lớp **supervisor** mỏng (`capcut_supervisor.py`). Claude Code nói chuyện với supervisor, supervisor chạy `server.py` thật như tiến trình con:
+
+- **Kiểm tra bản mới:** lúc khởi động và **mỗi ngày một lần** (`CAPCUT_MCP_UPDATE_HOURS`, mặc định 24, tối thiểu 0,1), supervisor chạy `git fetch` + `merge --ff-only` từ GitHub.
+- **Kiểm tra ngay:** gọi tool `capcut_mcp_update`.
+- **Dùng code mới ngay trong phiên:** khi commit trong thư mục MCP đổi (do tự cập nhật, `capcut_mcp_update` hay `git pull` tay), supervisor chờ tới lúc không còn lệnh nào đang chạy (rảnh 3 giây). Sau đó nó khởi động lại server, phát lại bước bắt tay MCP, và báo Claude Code nạp lại danh sách tool (`notifications/tools/list_changed`). Phiên dài không cần mở lại.
+- **Tự phục hồi:** server con chết giữa chừng thì được chạy lại ngay; lệnh đang dở nhận lỗi "thử lại".
+- **Không phải đăng ký lại:** `server.py` chạy trực tiếp tự chuyển sang supervisor, nên đăng ký `uv run --script server.py` cũ vẫn dùng được. Tắt supervisor bằng `CAPCUT_MCP_SUPERVISOR=0`; khi đó server chỉ pull lúc khởi động, code mới dùng từ phiên sau.
 
 **Bỏ qua cập nhật khi:**
 - máy offline;
 - máy có commit riêng chưa push;
 - file code sửa trên máy cũng bị bản mới sửa.
 
-**Xem trạng thái:** `capcut_ui_status` → `mcp_update`. **Tắt:** `CAPCUT_MCP_AUTO_UPDATE=0`.
+**Xem trạng thái:** `capcut_mcp_update(check=false)` hoặc `capcut_ui_status` → `mcp_update`: commit đang chạy, lần khởi động lại gần nhất, giờ kiểm tra kế tiếp. **Tắt tự pull:** `CAPCUT_MCP_AUTO_UPDATE=0` (vẫn tự khởi động lại sau khi pull tay).
+
+Supervisor tự nó không được nạp lại giữa phiên: sửa `capcut_supervisor.py` có hiệu lực từ phiên sau. Trên máy dev, đổi nhánh hay commit trong thư mục MCP cũng làm server của phiên đang mở khởi động lại với code đó.
 
 Nếu bản mới đổi `helper/`, MCP chỉ báo `helper_changed`. Khi đó chạy lại `install.sh` và cấp lại quyền.
 
