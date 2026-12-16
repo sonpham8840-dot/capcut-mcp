@@ -98,6 +98,8 @@ def update(supervised: bool = False) -> dict[str, Any]:
         branch = _git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() or "main"
         f = _git("fetch", "--quiet", "origin", branch, timeout=25)
         if f.returncode != 0:
+            if "couldn't find remote ref" in f.stderr:
+                return _write({"state": "skipped", "why": f"branch '{branch}' is not on GitHub (nothing to pull)"})
             return _write({"state": "offline", "detail": f.stderr.strip()[-200:]})
         up = f"origin/{branch}"
         counts = _git("rev-list", "--left-right", "--count", f"HEAD...{up}").stdout.split()
