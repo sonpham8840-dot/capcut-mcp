@@ -11,7 +11,7 @@ MCP server cho Claude Code đọc, sửa và điều khiển trực tiếp proje
 
 | Nền tảng | CapCut đã kiểm | Số tool | Cài đặt |
 |---|---|---|---|
-| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1 | 150 | [INSTALL.md](INSTALL.md) |
+| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1, 10.0.7-beta1 | 150 | [INSTALL.md](INSTALL.md) |
 | **Windows 10/11 x64** | 10.0.0.4298 | 156 (bộ chung + bản Windows của các tool điều khiển giao diện) | [windows/README-WINDOWS.md](windows/README-WINDOWS.md) |
 
 Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khiển giao diện CapCut là phần riêng của từng bản:

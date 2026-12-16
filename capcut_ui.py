@@ -41,7 +41,7 @@ class UIError(Exception):
 
 # CapCut builds the UI tools were checked on end to end (capcut_ui_selfcheck). Accessibility ids, the player
 # timecode, the Export dialog and the popups can change in any update; add a build here after the self-check passes.
-TESTED_CAPCUT = {"9.9.0", "9.9.7-beta1"}
+TESTED_CAPCUT = {"9.9.0", "9.9.7-beta1", "10.0.7-beta1"}
 CAPCUT_APP = Path("/Applications/CapCut.app")
 
 
@@ -720,11 +720,17 @@ def _popup_top(popups: list[dict[str, Any]]) -> dict[str, Any]:
     return min(popups, key=lambda p: (p["role"] not in ("AXSheet", "AXDialog"), p["w"] * p["h"]))
 
 
+_BEHIND_POPUP_RE = re.compile(r"^(player|automation)", re.IGNORECASE)
+
+
 def _escape_supported(popup: dict[str, Any]) -> bool:
     # Native Link media sometimes exposes no buttons. Its Cancel action is Escape.
     known = {"link media", "version update"}
     labels = {str(text).strip().casefold() for text in [popup["title"], *popup.get("texts", [])]}
-    return bool(known & labels) and not any(b["label"] for b in popup["buttons"])
+    # CapCut 10.0.7 lists the editor's own player button (PlayerPlayBtn) under the Link media window; such
+    # controls behind the popup are not choices in it.
+    real = [b["label"] for b in popup["buttons"] if b["label"] and not _BEHIND_POPUP_RE.match(str(b["label"]))]
+    return bool(known & labels) and not real
 
 
 def dismiss_popups_detailed(
