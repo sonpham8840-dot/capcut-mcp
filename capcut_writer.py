@@ -778,7 +778,7 @@ def probe(path: str) -> dict[str, Any]:
 
 
 def resolve_font(font: str | None) -> str:
-    """Accept a font file path or a font name like 'Gilmer Heavy'."""
+    """Accept a font file path or a font name like 'Gilmer Heavy' (system, CapCut cache, or downloaded fonts)."""
     if not font:
         font = "Arial" if WINDOWS else "Gilmer Heavy"
     p = Path(font).expanduser()
@@ -791,7 +791,28 @@ def resolve_font(font: str | None) -> str:
         for f in d.iterdir():
             if f.suffix.lower() in (".ttf", ".otf", ".ttc") and f.stem.lower().replace(" ", "").replace("-", "") == want:
                 return str(f)
-    raise WriteError(f"Font '{font}' not found in {', '.join(str(d) for d in FONT_DIRS)}. Pass a .ttf/.otf path.")
+    fonts_cat = TEMPLATES / "fonts.json"
+    if fonts_cat.is_file():
+        try:
+            for entry in json.loads(fonts_cat.read_text(encoding="utf-8")):
+                ff = Path(entry.get("font_file") or "")
+                if not ff.is_file():
+                    continue
+                nm = str(entry.get("name") or "").lower().replace(" ", "").replace("-", "")
+                rid = str(entry.get("resource_id") or "").lower()
+                if nm == want or rid == font.strip().lower() or ff.stem.lower().replace(" ", "").replace("-", "") == want:
+                    return str(ff)
+        except (OSError, ValueError):
+            pass
+    eff = cpaths.CACHE / "effect"
+    if eff.is_dir():
+        for f in eff.glob("*/*/*"):
+            if f.is_file() and f.suffix.lower() in (".ttf", ".otf", ".ttc") and f.stem.lower().replace(" ", "").replace("-", "") == want:
+                return str(f)
+    raise WriteError(
+        f"Font '{font}' not found in {', '.join(str(d) for d in FONT_DIRS)}. "
+        "Pass a .ttf/.otf path or download one with capcut_search_resources(kind='font')."
+    )
 
 
 def hex_to_rgb(color: str) -> list[float]:
@@ -2368,22 +2389,254 @@ class Draft:
         refs.insert(min(2, len(refs)), m["id"])
         return {"segment_id": segment_id, "chroma_key": m["color"][:7], "intensity": intensity}
 
-    def set_clip_crop(self, segment_id: str, left: float, top: float, right: float, bottom: float) -> dict[str, Any]:
-        """Crop as fractions of the source frame (0..1, from the left / top edge). CapCut stores the 4 corners on the
-        clip's media material (crop_ratio 'free') and scales the kept area to fit, like its Crop dialog."""
+    def set_clip_crop(
+        self,
+        segment_id: str,
+        left: float = 0.0,
+        top: float = 0.0,
+        right: float = 1.0,
+        bottom: float = 1.0,
+        aspect_ratio: str | None = None,
+        center_x: float = 0.5,
+        center_y: float = 0.5,
+        zoom: float = 1.0,
+        rotation_deg: float | None = None,
+    ) -> dict[str, Any]:
+        """Crop as fractions of the source frame (0..1, from left/top), or by preset aspect_ratio + center + zoom,
+        and optionally apply inscribed clip rotation. Stores corners on the media material (crop_ratio 'free')."""
         seg, mat = self._video_seg(segment_id, "Crop")
+        w, h = float(mat.get("width") or 0), float(mat.get("height") or 0)
+        src_ar = (w / h) if (w > 0 and h > 0) else (16.0 / 9.0)
+
+        ratio_label = "free"
+        if aspect_ratio is not None and str(aspect_ratio).strip():
+            rq = str(aspect_ratio).strip().lower()
+            if rq != "free":
+                if not 0.0 <= float(center_x) <= 1.0 or not 0.0 <= float(center_y) <= 1.0:
+                    raise WriteError("center_x and center_y must be 0..1.")
+                if float(zoom) < 1.0:
+                    raise WriteError("zoom must be >= 1.0.")
+                if rq == "original":
+                    target_ar = src_ar
+                elif ":" in rq:
+                    num_s, den_s = rq.split(":", 1)
+                    try:
+                        num, den = float(num_s), float(den_s)
+                    except ValueError as exc:
+                        raise WriteError(f"Invalid aspect_ratio '{aspect_ratio}'.") from exc
+                    if num <= 0 or den <= 0:
+                        raise WriteError(f"Invalid aspect_ratio '{aspect_ratio}'.")
+                    target_ar = num / den
+                else:
+                    raise WriteError("aspect_ratio must be 'free', 'original', or 'W:H' (e.g. '16:9', '9:16', '1:1').")
+                if target_ar >= src_ar:
+                    bw, bh = 1.0, src_ar / target_ar
+                else:
+                    bh, bw = 1.0, target_ar / src_ar
+                bw /= float(zoom)
+                bh /= float(zoom)
+                left = max(0.0, min(1.0 - bw, float(center_x) - bw / 2.0))
+                top = max(0.0, min(1.0 - bh, float(center_y) - bh / 2.0))
+                right = left + bw
+                bottom = top + bh
+                ratio_label = aspect_ratio.strip()
+
         for name, v in (("left", left), ("top", top), ("right", right), ("bottom", bottom)):
             if not 0 <= v <= 1:
                 raise WriteError(f"{name} must be 0..1 (fraction of the source width / height).")
         if right - left < 0.01 or bottom - top < 0.01:
             raise WriteError("Need left < right and top < bottom (keep at least 1% of the frame).")
+
+        if rotation_deg is not None:
+            rot = round(float(rotation_deg), 3)
+            seg.setdefault("clip", {})["rotation"] = rot
+            ang = abs(float(rotation_deg)) % 180.0
+            rad = math.radians(min(ang, 180.0 - ang))
+            if rad > 1e-4:
+                bw = right - left
+                bh = bottom - top
+                box_ar = (bw * w) / (bh * h) if (w > 0 and h > 0) else (bw / bh)
+                k = min(
+                    1.0 / (math.cos(rad) + math.sin(rad) * max(box_ar, 1e-6)),
+                    1.0 / (math.cos(rad) + math.sin(rad) / max(box_ar, 1e-6)),
+                )
+                cx = (left + right) / 2.0
+                cy = (top + bottom) / 2.0
+                hw = (bw * k) / 2.0
+                hh = (bh * k) / 2.0
+                left = max(0.0, cx - hw)
+                right = min(1.0, cx + hw)
+                top = max(0.0, cy - hh)
+                bottom = min(1.0, cy + hh)
+
+        left, top, right, bottom = (round(v, 6) for v in (left, top, right, bottom))
         mat["crop"] = {"upper_left_x": left, "upper_left_y": top, "upper_right_x": right, "upper_right_y": top,
                        "lower_left_x": left, "lower_left_y": bottom, "lower_right_x": right, "lower_right_y": bottom}
         mat["crop_ratio"], mat["crop_scale"] = "free", 1.0
-        w, h = mat.get("width") or 0, mat.get("height") or 0
-        return {"segment_id": segment_id, "crop": {"left": left, "top": top, "right": right, "bottom": bottom},
-                "kept_px": [round((right - left) * w), round((bottom - top) * h)] if w and h else None,
-                "reset": (left, top, right, bottom) == (0, 0, 1, 1)}
+        iw, ih = int(w), int(h)
+        out: dict[str, Any] = {
+            "segment_id": segment_id,
+            "aspect_ratio": ratio_label,
+            "crop": {"left": left, "top": top, "right": right, "bottom": bottom},
+            "kept_px": [round((right - left) * iw), round((bottom - top) * ih)] if iw and ih else None,
+            "reset": (left, top, right, bottom) == (0, 0, 1, 1),
+        }
+        if rotation_deg is not None:
+            out["rotation_deg"] = seg["clip"]["rotation"]
+        return out
+
+    def freeze_frame(
+        self,
+        at_s: float,
+        duration_s: float = 3.0,
+        segment_id: str | None = None,
+        mode: str = "insert",
+        track_index: int | str | None = None,
+    ) -> dict[str, Any]:
+        """Create a native CapCut Freeze frame PNG from a video clip at timeline time at_s."""
+        if duration_s <= 0:
+            raise WriteError("duration_s must be > 0.")
+        if mode not in ("insert", "overlay"):
+            raise WriteError("mode must be 'insert' or 'overlay'.")
+        frame = self._frame()
+        dur_us = max(frame, int(round(round(duration_s * US / frame) * frame)))
+        at_us = int(round(at_s * US))
+
+        if segment_id:
+            track, seg, _ = self.find_segment(segment_id)
+        else:
+            video_tracks = [t for t in self.tracks if t["type"] == "video"]
+            if not video_tracks:
+                raise WriteError("This draft has no video track.")
+            track, seg = None, None
+            for vt in video_tracks:
+                for cand in vt["segments"]:
+                    tr = cand["target_timerange"]
+                    if tr["start"] - frame <= at_us <= tr["start"] + tr["duration"] + frame:
+                        track, seg = vt, cand
+                        break
+                if seg is not None:
+                    break
+            if seg is None or track is None:
+                raise WriteError(f"No video clip spans {at_s:.3f}s; pass segment_id explicitly.")
+
+        if track["type"] != "video":
+            raise WriteError("Freeze frame only applies to video tracks.")
+        orig_mat = self._material_of(seg)
+        if orig_mat.get("type") != "video":
+            raise WriteError("Selected clip is not a video clip (already a still image or freeze).")
+        src_path = Path(_resolve_draft_path(self.folder, orig_mat.get("path") or ""))
+        if not src_path.is_file():
+            raise WriteError(f"Source video file not found: {src_path}")
+
+        tr = seg["target_timerange"]
+        seg_start = int(tr["start"])
+        seg_dur = int(tr["duration"])
+        seg_end = seg_start + seg_dur
+        if at_us < seg_start - frame or at_us > seg_end + frame:
+            raise WriteError(
+                f"at_s {at_s:.3f}s is outside the clip ({seg_start / US:.3f}..{seg_end / US:.3f}s)."
+            )
+        clamped_at = max(seg_start, min(seg_end, at_us))
+        speed = float(seg.get("speed") or 1.0)
+        src_tr = seg.get("source_timerange") or {"start": 0, "duration": seg_dur}
+        src_start = int(src_tr.get("start") or 0)
+        mat_dur = int(orig_mat.get("duration") or 0)
+        src_ts_us = src_start + int(round((clamped_at - seg_start) * speed))
+        if mat_dur > frame:
+            src_ts_us = max(0, min(mat_dur - frame, src_ts_us))
+        else:
+            src_ts_us = max(0, src_ts_us)
+
+        png_name = f"freeze_{new_id()[:8].lower()}_{src_ts_us}.png"
+        out_png = self.folder / png_name
+        cmd = [
+            "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
+            "-ss", f"{src_ts_us / US:.6f}", "-i", str(src_path),
+            "-frames:v", "1", str(out_png),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0 or not out_png.is_file():
+            raise WriteError(
+                f"ffmpeg failed extracting frame at {src_ts_us / US:.3f}s: "
+                + (res.stderr.strip()[-250:] if res.stderr else "no output")
+            )
+        img_info = probe(str(out_png))
+
+        tpl = _tpl("photo")
+        m = copy.deepcopy(tpl["material"])
+        m.update(
+            id=new_id(),
+            type="photo",
+            material_name="Freeze",
+            path=f"{DRAFT_PLACEHOLDER}/{png_name}",
+            duration=10_800_000_000,
+            width=img_info["width"],
+            height=img_info["height"],
+            has_audio=False,
+            local_material_id=str(uuid.uuid4()),
+            category_name="local",
+            media_path="",
+            extra_type_option=0,
+            crop=copy.deepcopy(orig_mat.get("crop")) if orig_mat.get("crop") else m.get("crop"),
+            crop_ratio="free",
+            crop_scale=1.0,
+            freeze={
+                "reverse_material_path": "",
+                "source_material_id": orig_mat["id"],
+                "source_material_path": orig_mat.get("path") or "",
+                "timestamp": src_ts_us,
+            },
+        )
+        self.materials["videos"].append(m)
+
+        insert_us = int(round(round(clamped_at / frame) * frame))
+        if mode == "insert":
+            if seg_start + frame <= insert_us <= seg_end - frame:
+                self.split_segment(seg["id"], insert_us / US)
+            elif insert_us < seg_start + frame:
+                insert_us = seg_start
+            else:
+                insert_us = seg_end
+            for s in track["segments"]:
+                st = s["target_timerange"]
+                if int(st["start"]) >= insert_us:
+                    st["start"] = int(st["start"]) + dur_us
+            target_track = track
+        else:
+            ti_arg: int | str | None = track_index
+            if ti_arg is None:
+                overlay_idx = next(
+                    (i for i, t in enumerate(self.tracks)
+                     if t["type"] == "video" and t is not track and self._free(t, insert_us, dur_us)),
+                    None,
+                )
+                ti_arg = overlay_idx if overlay_idx is not None else "new"
+            target_track = self.pick_track("video", insert_us, dur_us, ti_arg)
+
+        fseg = self._segment(tpl, m["id"], insert_us, dur_us, 0, self._clone_refs(tpl, dur_us))
+        fseg["volume"] = 1.0
+        fseg["last_nonzero_volume"] = 1.0
+        if seg.get("clip"):
+            fseg["clip"] = copy.deepcopy(seg["clip"])
+        if "uniform_scale" in seg:
+            fseg["uniform_scale"] = copy.deepcopy(seg["uniform_scale"])
+        layer = self._render_layer(target_track)
+        fseg["track_render_index"] = layer
+        fseg["render_index"] = 0 if layer == 0 else 11000 + layer
+        target_track["segments"].append(fseg)
+        target_track["segments"].sort(key=lambda x: x["target_timerange"]["start"])
+        self.recompute_duration()
+        return {
+            "segment_id": fseg["id"],
+            "material_id": m["id"],
+            "track": self.tracks.index(target_track),
+            "start_s": round(insert_us / US, 3),
+            "duration_s": round(dur_us / US, 3),
+            "source_timestamp_s": round(src_ts_us / US, 3),
+            "image": str(out_png),
+            "mode": mode,
+        }
 
     def add_adjustment_layer(self, start_s: float, duration_s: float, track_index: int | None) -> dict[str, Any]:
         if duration_s <= 0:

@@ -168,7 +168,7 @@ _BATCH: dict[str, Any] = {}  # set by capcut_batch: {"folder": Path, "d": cw.Dra
 TRACK_PARAMS = ("track_index", "audio_track_index", "above", "below")
 
 BATCH_TOOLS = frozenset({
-    "capcut_set_export_range",
+    "capcut_set_export_range", "capcut_callout", "capcut_edit_marker", "capcut_freeze_frame",
     "capcut_name_track", "capcut_create_track", "capcut_set_track_state",
     "capcut_set_project", "capcut_add_video", "capcut_add_audio", "capcut_add_text",
     "capcut_add_keyframes", "capcut_add_transition", "capcut_remove_transition",
@@ -453,30 +453,73 @@ def capcut_find_source(query: str, offset: int = 0, limit: int = 100) -> dict[st
 
 
 @mcp.tool(name="capcut_list_drafts", annotations=READ_ONLY)
-def capcut_list_drafts(query: str = "", limit: int = 20, offset: int = 0) -> dict[str, Any]:
+def capcut_list_drafts(query: str = "", limit: int = 20, offset: int = 0, media_query: str = "") -> dict[str, Any]:
     """List CapCut drafts (projects), newest modified first.
 
     Args:
         query: Optional case-insensitive substring of the draft name, e.g. "TikTok" or "1118".
         limit: Max drafts to return (1-100).
         offset: Skip this many results, for pagination.
+        media_query: Optional case-insensitive substring matched against video/audio source paths inside each
+            draft (e.g. "/source/Ford/" or "C7856"), useful when project names do not match footage folders.
 
     Returns {total, count, offset, has_more, next_offset, drafts:[{name, id, modified, duration_s, encrypted}]}.
     """
     limit = max(1, min(limit, 100))
     entries = [e for e in _root_entries() if query.lower() in e.get("draft_name", "").lower()]
     entries.sort(key=lambda e: e.get("tm_draft_modified", 0), reverse=True)
+    mq = media_query.strip().lower().replace("\\", "/")
+    matched_by_fold: dict[str, list[str]] = {}
+    if mq:
+        filtered = []
+        for e in entries:
+            fold = str(e.get("draft_fold_path") or "")
+            jp = cw.draft_file(Path(fold)) if fold else Path(e.get("draft_json_file") or "")
+            if not jp or not jp.exists():
+                continue
+            try:
+                raw = jp.read_bytes()
+            except OSError:
+                continue
+            if not raw.startswith(b"{"):
+                continue
+            if mq not in raw.decode("utf-8", "ignore").lower().replace("\\", "/"):
+                continue
+            try:
+                data = json.loads(raw)
+            except (UnicodeDecodeError, ValueError):
+                continue
+            mats = data.get("materials") or {}
+            hits: list[str] = []
+            seen: set[str] = set()
+            for kind in ("videos", "audios"):
+                for m in mats.get(kind) or []:
+                    mp = str(m.get("path") or "")
+                    if mp and mp not in seen and mq in mp.lower().replace("\\", "/"):
+                        seen.add(mp)
+                        hits.append(mp)
+                        if len(hits) >= 5:
+                            break
+                if len(hits) >= 5:
+                    break
+            if hits:
+                matched_by_fold[fold or e.get("draft_name") or ""] = hits
+                filtered.append(e)
+        entries = filtered
     page = entries[offset : offset + limit]
-    drafts = [
-        {
+    drafts = []
+    for e in page:
+        fold = str(e.get("draft_fold_path") or "")
+        row: dict[str, Any] = {
             "name": e.get("draft_name"),
             "id": e.get("draft_id"),
             "modified": _ts(e.get("tm_draft_modified")),
             "duration_s": _sec(e.get("tm_duration")),
-            "encrypted": _is_encrypted(Path(e.get("draft_json_file") or Path(e["draft_fold_path"]) / "draft_info.json")),
+            "encrypted": _is_encrypted(Path(e.get("draft_json_file") or cw.draft_file(Path(fold)))),
         }
-        for e in page
-    ]
+        if mq:
+            row["matched_media"] = matched_by_fold.get(fold or e.get("draft_name") or "", [])
+        drafts.append(row)
     more = offset + len(page) < len(entries)
     return {
         "total": len(entries),
@@ -1530,7 +1573,7 @@ def capcut_search_resources(
 
     Args:
         kind: "transition", "filter", "effect", "text_animation", "clip_animation", "sticker_animation", "bubble",
-            "sticker" or "text_effect" (Text > Effects word art, used by capcut_set_text_effect); omit for all.
+            "sticker", "text_effect" (Text > Effects word art), or "font" (Text > Fonts); omit for all.
         query: Words to look for in the name or panel category, e.g. "glitch"; several at once separated by commas
             ("christmas, firework, confetti, snow") return any of them, best matches first. Pro resources are
             listed like the others (this account has Pro), so pick by fit.
@@ -1555,7 +1598,7 @@ def capcut_download_resources(names_or_ids: list[str], kind: str | None = None, 
     """Download CapCut resources (from capcut_search_resources) into CapCut's own cache and add them to this
     server's lists, so they can be used straight away with capcut_add_transition, capcut_add_filter /
     capcut_set_clip_builtin_filter, capcut_add_effect, capcut_set_text_animation, capcut_set_clip_animation,
-    capcut_set_sticker_animation, capcut_add_sticker or capcut_set_text_effect. Already-downloaded ones are just registered.
+    capcut_set_sticker_animation, capcut_add_sticker, capcut_set_text_effect, or capcut_add_text (for downloaded fonts). Already-downloaded ones are just registered.
     CapCut can stay open.
 
     Args:
@@ -3065,7 +3108,13 @@ def capcut_callout(
         dry_run: Report what would be added without writing.
     """
     try:
-        W, H = _canvas_wh(draft)
+        if _BATCH:
+            if _resolve(draft) != _BATCH["folder"]:
+                return {"error": "Every op in a batch must edit the batch's draft."}
+            cv = (_BATCH["d"].data.get("canvas_config") or {})
+            W, H = int(cv.get("width") or 1080), int(cv.get("height") or 1920)
+        else:
+            W, H = _canvas_wh(draft)
     except DraftError as e:
         return {"error": str(e)}
     if end_s <= start_s:
@@ -3123,6 +3172,51 @@ def capcut_callout(
         else:
             targs["point"] = to_n(tx, ty)
         ops.append({"tool": "track_object", "args": targs})
+    if _BATCH:
+        if dry_run:
+            return {"error": "callout(dry_run=true) cannot run inside capcut_batch."}
+        sub_results: list[Any] = []
+
+        def _sub_deref(v: Any) -> Any:
+            if isinstance(v, str) and re.fullmatch(r"\$\d+(\.[^.]+)+", v):
+                parts = v[1:].split(".")
+                cur: Any = sub_results[int(parts[0])] if int(parts[0]) < len(sub_results) else None
+                for k in parts[1:]:
+                    if isinstance(cur, list) and k.lstrip("-").isdigit():
+                        cur = cur[int(k)] if -len(cur) <= int(k) < len(cur) else None
+                    elif isinstance(cur, dict):
+                        cur = cur.get(k)
+                    else:
+                        cur = None
+                    if cur is None:
+                        raise cw.WriteError(f"Reference {v} points to nothing.")
+                return cur
+            if isinstance(v, list):
+                return [_sub_deref(x) for x in v]
+            if isinstance(v, dict):
+                return {k: _sub_deref(x) for k, x in v.items()}
+            return v
+
+        for i, op in enumerate(ops):
+            tname = "capcut_" + str(op["tool"]).removeprefix("capcut_")
+            fn = globals().get(tname)
+            if not fn:
+                return {"error": f"callout op {i}: unknown tool '{tname}'."}
+            args = _sub_deref(dict(op.get("args") or {}))
+            args.pop("draft", None)
+            sr = fn(draft=draft, **args)
+            if isinstance(sr, dict) and sr.get("error"):
+                return {"error": f"callout op {i} ({tname}): {sr['error']}"}
+            sub_results.append(sr)
+        out = {"ring": sub_results[0].get("segment_id"), "line": sub_results[2].get("segment_id"),
+               "label": sub_results[3].get("segment_id"), "ring_px": [round(tx), round(ty)],
+               "label_px": [round(lx), round(ly)],
+               "line_px": [[round(a[0]), round(a[1])], [round(b[0]), round(b[1])]]}
+        if track and sub_results:
+            tr = sub_results[-1]
+            out["tracking"] = {k: tr.get(k) for k in ("keyframes", "also", "frames_without_object", "object_moved", "timings")}
+        return out
+
     r_ = capcut_batch(draft=draft, ops=ops, dry_run=dry_run)
     if r_.get("error"):
         return r_
@@ -3504,22 +3598,67 @@ def capcut_set_clip_crop(
     top: float = 0.0,
     right: float = 1.0,
     bottom: float = 1.0,
+    aspect_ratio: str | None = None,
+    center_x: float = 0.5,
+    center_y: float = 0.5,
+    zoom: float = 1.0,
+    rotation_deg: float | None = None,
 ) -> dict[str, Any]:
-    """Crop a video/image clip, like CapCut's Crop dialog with ratio "Free". Edges are fractions of the SOURCE
-    frame measured from its left / top edge (pixels = fraction x source width/height). CapCut scales the kept area
-    to fit the canvas on its own; adjust clip scale afterwards if needed. Defaults (0, 0, 1, 1) remove the crop.
-    The crop lives on the clip's media, so a clip sharing media with others gets its own copy first.
+    """Crop a video/image clip, either freely via edge fractions (left/top/right/bottom in 0..1) or by preset
+    aspect_ratio + center + zoom, with optional rotation_deg (automatically insets crop corners to avoid black
+    triangles). Defaults (0, 0, 1, 1) remove the crop. The crop lives on the clip's media, so a clip sharing
+    media with others gets its own copy first. For animated/keyframed crop reveals, use
+    capcut_set_clip_mask(shape="rectangle") + capcut_add_mask_keyframes.
     The draft must not be open in CapCut (CapCut itself may stay open on another project).
 
     Args:
         draft: Draft name or id.
         segment_id: Clip id from capcut_list_segments (video track).
-        left: Left edge kept, 0..1 (e.g. 0.25 drops the left quarter).
+        left: Left edge kept, 0..1 (ignored when aspect_ratio is set and not "free").
         top: Top edge kept, 0..1.
         right: Right edge kept, 0..1 (must be > left).
         bottom: Bottom edge kept, 0..1 (must be > top).
+        aspect_ratio: Optional target aspect ratio: "free", "original", "16:9", "9:16", "1:1", "4:3", "3:4", "4:5",
+            "2.35:1", or any "W:H".
+        center_x: Horizontal crop center 0..1 when aspect_ratio is set (default 0.5).
+        center_y: Vertical crop center 0..1 when aspect_ratio is set (default 0.5).
+        zoom: Crop zoom factor >= 1.0 when aspect_ratio is set (default 1.0).
+        rotation_deg: Optional clip rotation in degrees; shrinks crop corners so corners stay filled.
     """
-    return _edit(draft, lambda d: d.set_clip_crop(segment_id, left, top, right, bottom))
+    return _edit(
+        draft,
+        lambda d: d.set_clip_crop(
+            segment_id, left, top, right, bottom,
+            aspect_ratio=aspect_ratio, center_x=center_x, center_y=center_y, zoom=zoom, rotation_deg=rotation_deg,
+        ),
+    )
+
+
+@mcp.tool(name="capcut_freeze_frame", annotations=WRITE)
+@_tracks(allow_new=True)
+def capcut_freeze_frame(
+    draft: str,
+    at_s: float,
+    duration_s: float = 3.0,
+    segment_id: str | None = None,
+    mode: str = "insert",
+    track_index: int | str | None = None,
+) -> dict[str, Any]:
+    """Create a native CapCut Freeze frame PNG from a video clip at timeline time at_s and place it on the
+    timeline. In mode="insert" (default), splits the video clip at at_s, shifts later clips on that track
+    right by duration_s, and inserts the Freeze segment in the gap; in mode="overlay", places it on an
+    overlay video track at at_s without shifting the main track. Copies transform/scale/rotation/crop so there
+    is no visual jump. The draft must not be open in CapCut (CapCut itself may stay open on another project).
+
+    Args:
+        draft: Draft name or id.
+        at_s: Timeline time in seconds of the frame to freeze.
+        duration_s: Length of the Freeze frame segment in seconds (default 3.0).
+        segment_id: Optional video segment id; omit to pick the video clip spanning at_s automatically.
+        mode: "insert" (default, split & push track) or "overlay" (place on overlay track).
+        track_index: Optional video track index, name, id, or "new" when mode="overlay".
+    """
+    return _edit(draft, lambda d: d.freeze_frame(at_s, duration_s, segment_id=segment_id, mode=mode, track_index=track_index))
 
 
 @mcp.tool(name="capcut_set_clip_enhance", annotations=WRITE)
@@ -5075,27 +5214,64 @@ def capcut_export(
 
 @mcp.tool(name="capcut_set_export_range", annotations=WRITE)
 def capcut_set_export_range(draft: str, start_s: float | None = None, end_s: float | None = None,
-                            clear: bool = False) -> dict[str, Any]:
+                            clear: bool = False, timeline: str | None = None) -> dict[str, Any]:
     """Mark or clear the In / Out range on the timeline (what CapCut's I / O keys do, CapCut 9.9.7+; stored in
     config.export_range). When a range is marked, CapCut's Export renders only that span. Shows the range in
-    CapCut as the lighter band with the floating "Cancel" pill. The draft must not be open in CapCut.
+    CapCut as the lighter band with the floating "Cancel" pill. Optionally pass timeline="..." to inspect or
+    update a specific timeline tab. The draft must not be open in CapCut.
 
     Args:
         draft: Draft name or id.
         start_s: In point (timeline seconds; default 0).
         end_s: Out point (default the end of the timeline).
         clear: Remove the range (Export renders the whole timeline).
+        timeline: Optional timeline tab name or id (default: active timeline).
     """
-    if clear:
-        return _edit(draft, lambda d: d.set_export_range(None, None))
-    if start_s is None and end_s is None:
-        try:
-            info = cw.Draft(_resolve(draft)).data
-        except (DraftError, cw.WriteError) as e:
-            return {"error": str(e)}
-        return {"draft": draft, "export_range": cw.export_range_info(info),
-                "note": "Give start_s / end_s to mark a range, or clear=true to remove it."}
-    return _edit(draft, lambda d: d.set_export_range(start_s if start_s is not None else 0.0, end_s))
+    if timeline is None or not str(timeline).strip():
+        if clear:
+            return _edit(draft, lambda d: d.set_export_range(None, None))
+        if start_s is None and end_s is None:
+            try:
+                info = cw.Draft(_resolve(draft)).data
+            except (DraftError, cw.WriteError) as e:
+                return {"error": str(e)}
+            return {"draft": draft, "export_range": cw.export_range_info(info),
+                    "note": "Give start_s / end_s to mark a range, or clear=true to remove it."}
+        return _edit(draft, lambda d: d.set_export_range(start_s if start_s is not None else 0.0, end_s))
+    try:
+        folder = _resolve(draft)
+        info, tab = ctim.resolve_timeline_info(folder, timeline)
+        if not clear and start_s is None and end_s is None:
+            return {"draft": folder.name, "timeline": tab["name"] if tab else None,
+                    "export_range": cw.export_range_info(info),
+                    "note": "Give start_s / end_s to mark a range, or clear=true to remove it."}
+        a, b = (None, None) if clear else (start_s if start_s is not None else 0.0, end_s)
+        if tab is None or tab["is_main"]:
+            res = _edit(draft, lambda d: d.set_export_range(a, b))
+            if tab and "error" not in res:
+                res["timeline"] = tab["name"]
+            return res
+        import shutil
+        with clock.draft_lock(folder).hold(f"setting export_range on {folder.name}", 60):
+            cw.ensure_closed(folder)
+            info, tab = ctim.resolve_timeline_info(folder, timeline)
+            file = ctim._tl_info_path(folder, tab["id"])
+            d = cw.Draft.__new__(cw.Draft)
+            d.folder = folder
+            d.info_path = file
+            d.data = info
+            res = d.set_export_range(a, b)
+            backup_dir = cw.BACKUPS / folder.name / "timelines" / tab["id"]
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            tab_backup = backup_dir / f"{stamp}_{time.time_ns()}_draft_info.json"
+            shutil.copy2(file, tab_backup)
+            ctim._write_json_atomic(file, d.data)
+            cw._prune_backups(backup_dir)
+            clock.note_write(folder, "capcut_set_export_range")
+        return {"draft": folder.name, "timeline": tab["name"], **res, "timeline_backup": str(tab_backup)}
+    except (DraftError, cw.WriteError, clock.LockBusy, OSError, ValueError) as e:
+        return {"error": str(e)}
 
 
 @mcp.tool(name="capcut_quit", annotations=WRITE)
@@ -5437,7 +5613,7 @@ def capcut_cutout_layer(draft: str, segment_id: str, start_s: float | None = Non
 
 @mcp.tool(name="capcut_export_check", annotations=READ_ONLY)
 def capcut_export_check(draft: str, resolution: str = "1080P", bitrate: str | int | None = None,
-                        output_path: str | None = None) -> dict[str, Any]:
+                        output_path: str | None = None, timeline: str | None = None) -> dict[str, Any]:
     """Check before exporting whether the render fits this Mac: free space on the internal disk (swap lives there:
     on 29/11/2026 a 4K export with 9.8 GB free froze the Mac until it reset) and at the destination, swap already
     in use, big apps running, upscaling (exporting larger than the project canvas), and what makes the project
@@ -5449,10 +5625,19 @@ def capcut_export_check(draft: str, resolution: str = "1080P", bitrate: str | in
         resolution: Planned export resolution: 480P, 720P, 1080P, 2K, 4K, 8K.
         bitrate: Planned Custom bitrate in Kbps (for the file size estimate).
         output_path: Where the file will go (to check its free space); default the shoot's folder.
+        timeline: Optional timeline tab name or id to inspect (default: active timeline).
     """
     try:
         folder = _resolve(draft)
-        d = cw.Draft(folder)
+        if timeline is not None and str(timeline).strip():
+            info, tab = ctim.resolve_timeline_info(folder, timeline)
+            d = cw.Draft.__new__(cw.Draft)
+            d.folder = folder
+            d.info_path = cw.draft_file(folder)
+            d.data = info
+        else:
+            d = cw.Draft(folder)
+            tab = None
         dest = output_path
         if not dest:
             proj = _project_folder(d.data, _meta_name(folder) or folder.name)
@@ -5462,6 +5647,8 @@ def capcut_export_check(draft: str, resolution: str = "1080P", bitrate: str | in
     except (DraftError, cw.WriteError) as e:
         return {"error": str(e)}
     res["draft"] = folder.name
+    if tab:
+        res["timeline"] = tab["name"]
     return res
 
 
@@ -6147,6 +6334,15 @@ def capcut_edit_marker(draft: str, action: str, marker_id: str | None = None,
     Time snaps to the tab's frame rate. The project must be closed in CapCut."""
     try:
         folder = _resolve(draft)
+        if _BATCH:
+            if folder != _BATCH["folder"]:
+                return {"error": "Every op in a batch must edit the batch's draft."}
+            if timeline is not None and str(timeline).strip():
+                _, tab = ctim.resolve_timeline_info(folder, timeline)
+                if tab and not tab["is_main"]:
+                    return {"error": "capcut_edit_marker inside capcut_batch only supports the active timeline."}
+            result = crev.edit_marker(_BATCH["d"].data, action, marker_id, time_s, title, color)
+            return {"draft": folder.name, **result}
         with clock.draft_lock(folder).hold(f"editing marker on {folder.name}", 60):
             cw.ensure_closed(folder)
             info, tab = ctim.resolve_timeline_info(folder, timeline)

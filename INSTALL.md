@@ -1,6 +1,6 @@
 # Cài CapCut MCP trên máy khác
 
-MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (150 tool: tạo draft, nhiều timeline trong một project, tạo/ẩn/mute track, thêm clip / chữ / sticker / shape / audio, keyframe, transition, hiệu ứng, màu, mask, crop, tốc độ, phụ đề, text template, style dựng, tìm take, tìm chỗ đọc vấp, cắt dồn timeline, chèn B-roll, tự động tìm & relink source thiếu, tự tắt popup `'Link media'`, kiểm tra âm thanh, xuất phụ đề SRT / VTT và stem âm thanh, preview, xuất video…). Chi tiết từng tính năng ở `USAGE.md`. Ghi chú cho người (hoặc Claude) phát triển tiếp ở `HANDOFF.md`.
+MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (151 tool: tạo draft, nhiều timeline trong một project, tạo/ẩn/mute track, thêm clip / chữ / sticker / shape / audio, freeze frame, keyframe, transition, hiệu ứng, màu, mask, crop tỉ lệ & xoay góc, tốc độ, phụ đề, text template, style dựng, tìm take, tìm chỗ đọc vấp, cắt dồn timeline, chèn B-roll, tự động tìm & relink source thiếu, tự tắt popup `'Link media'`, kiểm tra âm thanh, xuất phụ đề SRT / VTT và stem âm thanh, preview, xuất video…). Chi tiết từng tính năng ở `USAGE.md`. Ghi chú cho người (hoặc Claude) phát triển tiếp ở `HANDOFF.md`.
 
 > **Windows:** xem `windows/README-WINDOWS.md` (bản EXE trong ZIP, hoặc chạy từ mã nguồn bằng `windows\setup.ps1`; cùng repo, cùng nhánh `main`; bản Windows chưa tự cập nhật, chạy `git pull` rồi mở phiên mới). Phần dưới đây là cho macOS.
 
