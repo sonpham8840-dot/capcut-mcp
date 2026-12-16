@@ -46,11 +46,12 @@ KIND_TYPES = {
     "sticker": {2},
     "text_effect": {1},  # Text > Effects (word art); was mis-filed as sticker before 20/11/2026
     "bubble": {49},      # Text > Bubble (material type text_shape, category "bubble"), 22/11/2026
+    "font": {10},        # Fonts (Text > Fonts)
 }
 CATALOG_FILE = {
     "transition": "transitions", "filter": "filters", "effect": "effects", "text_animation": "text_animations",
     "clip_animation": "clip_animations", "sticker_animation": "sticker_animations", "sticker": "stickers",
-    "text_effect": "text_effects", "bubble": "bubbles",
+    "text_effect": "text_effects", "bubble": "bubbles", "font": "fonts",
 }
 # Effect categories that need CapCut's cloud AI instead of a local effect file
 AI_EFFECT_CATEGORIES = {"AI Photo", "Face swap", "AI painting", "Scene swap", "Hair Salon", "自定义头发"}
@@ -400,7 +401,7 @@ def _catalog_entry(item: dict[str, Any], dest: Path, anim_type: str | None) -> l
     existing = json.loads(cat_file.read_text(encoding="utf-8")) if cat_file.exists() else []
     tpl = next((e for e in existing if e.get("type") == anim_type), None) if "animation" in kind else None
     tpl = copy.deepcopy(tpl or (existing[0] if existing else {}))
-    if not tpl and kind not in ("text_effect", "bubble"):
+    if not tpl and kind not in ("text_effect", "bubble", "font"):
         raise LibraryError(f"No {kind} template yet; use one {kind} in CapCut once, then retry.")
     ex = _extra(dest)
     rid, name, path = item["id"], item["title"], str(dest)
@@ -438,6 +439,17 @@ def _catalog_entry(item: dict[str, Any], dest: Path, anim_type: str | None) -> l
         if kind == "bubble":
             tpl["extra"] = ex
         entries.append(tpl)
+    elif kind == "font":
+        fonts = sorted(
+            [p for p in dest.rglob("*") if p.is_file() and p.suffix.lower() in (".ttf", ".otf", ".ttc")],
+            key=lambda p: -p.stat().st_size,
+        )
+        if not fonts:
+            raise LibraryError(f"No .ttf/.otf/.ttc font file found inside '{name}'.")
+        entries.append({
+            "resource_id": rid, "name": name, "path": path, "font_file": str(fonts[0]),
+            "category_id": item["category_id"], "category_name": cat_name, "pro": item["pro"],
+        })
     elif kind == "sticker":
         tpl.update(path=path, sticker_id=rid, resource_id=rid, name=name, request_id="", unique_id="",
                    icon_url=item["cover"], preview_cover_url=item["cover"], category_id=item["category_id"],

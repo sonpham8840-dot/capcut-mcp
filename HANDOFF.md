@@ -1,10 +1,10 @@
-# Bàn giao CapCut MCP (cập nhật 11/12/2026)
+# Bàn giao CapCut MCP (cập nhật 15/12/2026)
 
 File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm tiếp đúng chỗ. **Đọc file này rồi đến `USAGE.md`** (USAGE là tài liệu chi tiết từng tính năng, kèm kết quả đã thử trong CapCut).
 
 ## Trạng thái hiện tại
 - MCP đăng ký ở `~/.claude.json` → `mcpServers.capcut` (`uv run --quiet --script ~/tools/capcut-mcp/server.py`). Cấu hình này nằm trên máy, không theo tài khoản.
-- **150 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
+- **151 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
 - Không có việc nào đang làm dở. CapCut đang đóng; không còn draft test `zz_*` nào (đã chuyển vào Thùng rác).
 
 ## Đa nền tảng: một nhánh `main` cho cả macOS và Windows
@@ -186,5 +186,14 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 ## Vùng In / Out để xuất một đoạn (11/12/2026)
 - CapCut 9.9.7: phím **I / O** trên timeline mark vùng xuất; hiện dải sáng + nút nổi "Cancel". Lưu ở `draft_info.json → config.export_range = {start, duration}` (µs; `null` khi không có), cả bản sao `Timelines/<id>/draft_info.json`. **Export của CapCut chỉ render vùng này** (đã thử: vùng 5–12 s → file 7,012 s).
 - 109 draft trên máy có vùng này, nhiều cái lệch xa độ dài project (vd. `Teyes_CC4` 0–150,5 s / 527 s, `H50 EV - Long vid` 0–197,2 s / 306,7 s). Trước đây `capcut_export` bỏ qua → xuất thiếu mà không báo.
-- **Đã build:** `cw.export_range_of` / `export_range_info`, `Draft.set_export_range`; tool `capcut_set_export_range(draft, start_s, end_s, clear)`; `capcut_get_draft` trả `export_range`; `capcut_export(export_range=None | "full" | [a, b])` (None giữ vùng đang mark và báo `note`; đổi vùng cần đóng project, `switch=true`; vùng mới giữ lại trong draft), so độ dài file với vùng (`duration_warning`); `capcut_export_check` tính theo vùng (cả cảnh báo đuôi đen) và báo vùng; `capcut_export_parts` chỉ chia trong vùng, bản sao từng phần xoá `export_range`. Chưa hỗ trợ `export_range` cùng `timeline=` (báo lỗi rõ).
+- **Đã build:** `cw.export_range_of` / `export_range_info`, `Draft.set_export_range`; tool `capcut_set_export_range(draft, start_s, end_s, clear, timeline)`; `capcut_get_draft` trả `export_range`; `capcut_export(export_range=..., timeline=...)` hỗ trợ dùng đồng thời qua bản sao tạm giữ nguyên mark gốc; `capcut_export_check(..., timeline=...)` và `capcut_export_parts` tính theo vùng.
 - **Đã thử thật (`zz_inout_test`, đã vào Thùng rác):** giữ vùng 5–12 → 7,01 s + note; `[2, 6]` → 4,02 s, khung đầu khớp mốc 2,0 s (PSNR cao nhất so với 1,5 / 2,5 s); `"full"` → 20,0 s; ghi vùng 3–14 bằng code → CapCut hiện đúng dải 3–14 s; `export_check` báo vùng; `export_parts` 2 phần 3–10 + 10–14 → nối 11,02 s.
+
+## Bổ sung 15/12/2026 (151 tool)
+- **Export range / check theo tab (`server.py`):** thêm `timeline="..."` cho `capcut_set_export_range` và `capcut_export_check` (hoàn chỉnh cùng `capcut_export(export_range=..., timeline=...)`).
+- **Tìm draft theo đường dẫn media (`server.py`):** `capcut_list_drafts(media_query="...")` lọc cả đường dẫn video/audio bên trong draft và trả `matched_media`.
+- **Gộp lệnh trong `capcut_batch` (`server.py`):** thêm `capcut_callout`, `capcut_edit_marker` và `capcut_freeze_frame` vào `BATCH_TOOLS` (`capcut_callout` chạy sub-ops nội bộ khi đã nằm trong batch, không gọi batch lồng nhau).
+- **Crop nâng cao (`capcut_writer.py`, `server.py`):** `capcut_set_clip_crop` giữ nguyên `left/top/right/bottom`, thêm `aspect_ratio` (`"16:9"`, `"9:16"`, `"1:1"`, `"4:3"`, `"3:4"`, `"4:5"`, `"original"`, `"free"`, `"W:H"`), `center_x`, `center_y`, `zoom` và `rotation_deg` (tự thu khung nội tiếp tránh tam giác đen khi xoay).
+- **Freeze frame chuẩn CapCut (`capcut_writer.py`, `server.py`, `tests/smoke_test.py`):** thêm tool `capcut_freeze_frame(draft, at_s, duration_s=3.0, segment_id=None, mode="insert"|"overlay", track_index=None)` trích PNG đúng `src_ts_us` bằng `ffmpeg`, tạo material `Freeze` và cắt/đẩy track hoặc đặt overlay; thêm vào `MUST_HAVE` (`SHARED_MIN = 151`).
+- **Tìm & tải font online (`capcut_library.py`, `capcut_writer.py`):** thêm `kind="font"` (`effect_type=10`) vào `capcut_search_resources` / `capcut_download_resources` (lưu `templates/fonts.json`), và cập nhật `resolve_font` tự nhận font đã tải.
+- **Ổn định & dọn dẹp (`capcut_exportplan.py`):** bọc `try/except OSError` cho `_apps()` để `capcut_export_check` không văng lỗi khi môi trường chặn `ps`; đã dọn draft test cũ `zz_Marker_Visual_89938142`. Đã test toàn bộ qua `pyflakes`, `tests/smoke_test.py` (kể cả write tests), `capcut_validate` sạch và mở kiểm chứng trên CapCut `9.9.7-beta1` (`zz_polish_test`, đã xoá sạch).

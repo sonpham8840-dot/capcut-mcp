@@ -869,3 +869,12 @@ Lỗi `CAPCUT_POPUP_BLOCKED` trả `stage`, tiêu đề, nội dung và các nú
 Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed, next_action}`. Khoảng 37–40 s; CapCut được thoát, hai project tạm vào Thùng rác, file tạm ở `cache/selfcheck/`. Từ chối khi đang mở project không phải `zz_*`.
 - **Lưu ý:** bước export chọn 1080P / mp4 / H.264 nên hộp Export của CapCut sẽ nhớ các lựa chọn này.
 - **Cảnh báo bản lạ:** `capcut_ui_status` trả `capcut_version` và `version_warning` khi bản chưa có trong `TESTED_CAPCUT` (`capcut_ui.py`).
+
+## Bổ sung 15/12/2026 (`capcut_freeze_frame`, crop tỉ lệ/xoay, font online, tìm theo media, batch & export_range theo tab)
+
+- **`capcut_freeze_frame(draft, at_s, duration_s=3.0, segment_id=None, mode="insert"|"overlay", track_index=None)`:** đóng băng 1 khung hình tại `at_s` thành PNG chuẩn `Freeze` của CapCut (giữ nguyên crop/scale/transform). `mode="insert"` tự cắt clip, đẩy phần sau trên track sang phải rồi chèn khung đứng hình; `mode="overlay"` đặt lên track video phía trên.
+- **`capcut_set_clip_crop` nâng cấp:** giữ nguyên `left/top/right/bottom`, thêm `aspect_ratio` (`"16:9"`, `"9:16"`, `"1:1"`, `"4:3"`, `"3:4"`, `"4:5"`, `"original"`, `"W:H"`), `center_x`, `center_y`, `zoom` và `rotation_deg` (tự thu khung nội tiếp khi xoay). Keyframe đổi khung dùng `capcut_set_clip_mask(shape="rectangle")` + `capcut_add_mask_keyframes`.
+- **Font online (`kind="font"`):** `capcut_search_resources(kind="font", ...)` và `capcut_download_resources(..., kind="font")` tìm & tải font từ cache CapCut vào `templates/fonts.json`; `capcut_add_text(..., font="...")` tự nhận tên/ID font đã tải.
+- **`capcut_list_drafts(media_query="...")`:** tìm nhanh project có chứa đường dẫn source trùng khớp (trả kèm `matched_media`).
+- **`capcut_set_export_range(..., timeline=...)` & `capcut_export_check(..., timeline=...)`:** đặt/xoá vùng In/Out và kiểm tra trước khi xuất trên từng tab timeline bất kỳ.
+- **`capcut_batch` & ổn định:** thêm `capcut_callout`, `capcut_edit_marker`, `capcut_freeze_frame` vào `BATCH_TOOLS`; `capcut_export_check` bỏ qua an toàn nếu bị hạn chế quyền chạy `ps`. Đã kiểm thử toàn bộ qua `tests/smoke_test.py` (151 tool) và mở kiểm tra trực tiếp trên CapCut `9.9.7-beta1` (`zz_polish_test`, đã xoá).

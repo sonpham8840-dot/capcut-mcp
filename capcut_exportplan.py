@@ -54,19 +54,25 @@ def _ram_gb() -> float:
 def _apps() -> list[dict[str, Any]]:
     """Running apps that use a lot of memory (resident MB, all their processes together)."""
     if os.name == "nt":
-        import psutil
-        tot_w: dict[str, float] = {}
-        for p in psutil.process_iter(["name", "memory_info"]):
-            try:
-                name = (p.info["name"] or "").removesuffix(".exe")
-                tot_w[name] = tot_w.get(name, 0.0) + p.info["memory_info"].rss / 2**20
-            except (psutil.Error, AttributeError, TypeError):
-                continue
-        rows_w = [{"app": k, "mb": round(v)} for k, v in tot_w.items()
-                  if v > 300 and k not in ("CapCut", "System", "Memory Compression", "MemCompression", "Registry",
-                                                 "svchost", "dwm", "MsMpEng", "explorer")]
-        return sorted(rows_w, key=lambda r: -r["mb"])[:12]
-    r = subprocess.run(["ps", "-axo", "rss=,comm="], capture_output=True, text=True)
+        try:
+            import psutil
+            tot_w: dict[str, float] = {}
+            for p in psutil.process_iter(["name", "memory_info"]):
+                try:
+                    name = (p.info["name"] or "").removesuffix(".exe")
+                    tot_w[name] = tot_w.get(name, 0.0) + p.info["memory_info"].rss / 2**20
+                except (psutil.Error, AttributeError, TypeError):
+                    continue
+            rows_w = [{"app": k, "mb": round(v)} for k, v in tot_w.items()
+                      if v > 300 and k not in ("CapCut", "System", "Memory Compression", "MemCompression", "Registry",
+                                                     "svchost", "dwm", "MsMpEng", "explorer")]
+            return sorted(rows_w, key=lambda r: -r["mb"])[:12]
+        except (ImportError, OSError):
+            return []
+    try:
+        r = subprocess.run(["ps", "-axo", "rss=,comm="], capture_output=True, text=True)
+    except (OSError, subprocess.SubprocessError):
+        return []
     tot: dict[str, float] = {}
     for line in r.stdout.splitlines():
         parts = line.strip().split(None, 1)
