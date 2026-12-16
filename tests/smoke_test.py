@@ -28,12 +28,13 @@ MAIN_JSON = "draft_content.json" if WINDOWS else "draft_info.json"  # the file C
 
 # Tools every platform must offer (the shared set from server.py). A tool added to server.py that cannot run on
 # one platform must be listed in that platform's skip list on purpose, not go missing by accident.
-SHARED_MIN = 151
+SHARED_MIN = 152
 MUST_HAVE = [
     "capcut_list_drafts", "capcut_get_draft", "capcut_list_segments", "capcut_batch", "capcut_create_draft",
     "capcut_restore_backup", "capcut_open_project", "capcut_preview_frame", "capcut_preview_grid", "capcut_export",
     "capcut_export_parts", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch", "capcut_ui_status",
-    "capcut_ui_selfcheck", "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions", "capcut_find_takes",
+    "capcut_ui_selfcheck", "capcut_mcp_update", "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions",
+    "capcut_find_takes",
     "capcut_track_object", "capcut_freeze_frame",
     "capcut_safe_zone_check", "capcut_export_check", "capcut_cache_report", "capcut_validate",
     "capcut_rename_draft", "capcut_duplicate_draft", "capcut_trash_draft", "capcut_package_project",

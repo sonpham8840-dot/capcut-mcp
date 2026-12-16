@@ -1,6 +1,8 @@
-"""Keep this MCP up to date from its GitHub repo: when the server starts, fetch origin and fast-forward to it.
+"""Keep this MCP up to date from its GitHub repo: fetch origin and fast-forward to it.
 
-Runs in a background thread (the server does not wait); the new code is used from the next session. Skips
+Called by capcut_supervisor at start and once a day (it then restarts the server when idle, so the new code is used
+in the same session), by the capcut_mcp_update tool, or, without the supervisor, once in a background thread when
+the server starts (new code from the next session). Skips
 quietly when offline, not a git clone, CAPCUT_MCP_AUTO_UPDATE=0, or this copy has its own commits (the machine
 the MCP is developed on). Local edits to the data catalogs in templates/ (rescans on this machine) give way to the
 repo's version when both changed, after a copy goes to backups/update/; local edits to code that the update also
@@ -62,6 +64,22 @@ def _write(st: dict[str, Any]) -> dict[str, Any]:
     return st
 
 
+def _write_raw(st: dict[str, Any]) -> None:
+    try:
+        STATUS.parent.mkdir(parents=True, exist_ok=True)
+        STATUS.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def note_schedule(hours: float) -> None:
+    """Record (for capcut_ui_status) that the supervisor checks again in `hours`."""
+    st = status() or {}
+    st["supervised"] = True
+    st["next_check"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() + hours * 3600))
+    _write_raw(st)
+
+
 def status() -> dict[str, Any] | None:
     try:
         return json.loads(STATUS.read_text(encoding="utf-8"))
@@ -69,7 +87,7 @@ def status() -> dict[str, Any] | None:
         return None
 
 
-def update() -> dict[str, Any]:
+def update(supervised: bool = False) -> dict[str, Any]:
     if os.environ.get("CAPCUT_MCP_AUTO_UPDATE", "1").strip().lower() in ("0", "false", "no", "off"):
         return {"state": "off"}
     if not (HERE / ".git").exists() or not shutil.which("git"):
@@ -113,7 +131,9 @@ def update() -> dict[str, Any]:
         new = _git("rev-parse", "--short", "HEAD").stdout.strip()
         st: dict[str, Any] = {"state": "updated", "from": old, "to": new, "commits": behind,
                               "log": _git("log", "--oneline", f"{old}..{new}").stdout.splitlines()[:15],
-                              "note": "New code is used from the next Claude session (or reconnect the capcut MCP)."}
+                              "note": ("The server restarts itself when idle and uses the new code in this session."
+                                       if supervised else
+                                       "New code is used from the next Claude session (or reconnect the capcut MCP).")}
         if kept:
             st["templates_replaced"] = {"files": kept, "local_copies": str(bdir)}
         if any(x.startswith("faces/") for x in changed) and shutil.which("swiftc"):

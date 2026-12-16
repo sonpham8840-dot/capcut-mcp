@@ -878,3 +878,11 @@ Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed
 - **`capcut_list_drafts(media_query="...")`:** tìm nhanh project có chứa đường dẫn source trùng khớp (trả kèm `matched_media`).
 - **`capcut_set_export_range(..., timeline=...)` & `capcut_export_check(..., timeline=...)`:** đặt/xoá vùng In/Out và kiểm tra trước khi xuất trên từng tab timeline bất kỳ.
 - **`capcut_batch` & ổn định:** thêm `capcut_callout`, `capcut_edit_marker`, `capcut_freeze_frame` vào `BATCH_TOOLS`; `capcut_export_check` bỏ qua an toàn nếu bị hạn chế quyền chạy `ps`. Đã kiểm thử toàn bộ qua `tests/smoke_test.py` (151 tool) và mở kiểm tra trực tiếp trên CapCut `9.9.7-beta1` (`zz_polish_test`, đã xoá).
+
+## Cập nhật MCP giữa phiên: supervisor và `capcut_mcp_update` (16/12/2026)
+
+- **Tự động:** MCP chạy sau `capcut_supervisor.py`. Lúc khởi động và mỗi ngày một lần (`CAPCUT_MCP_UPDATE_HOURS`), nó kéo bản mới từ GitHub. Khi code đổi, nó chờ lúc không có lệnh nào chạy rồi khởi động lại server; danh sách tool được nạp lại trong cùng phiên.
+- **`capcut_mcp_update(check=True)`:** kiểm tra và kéo bản mới ngay. Kết quả `state` là `updated` / `up_to_date` / `skipped` (kèm lý do) / `offline`. Có `supervised: true` khi chạy sau supervisor; khi đó server khởi động lại vài giây sau khi tool trả kết quả.
+- **`check=false`:** chỉ đọc trạng thái: `running_commit`, `restarted {at, why, count}`, `next_check`.
+- **Lưu ý:** server khởi động lại thì mất bộ nhớ đệm trong RAM (chỉ mục tài nguyên được dựng lại khi cần). Khoá giao diện CapCut nằm trong file nên không bị ảnh hưởng.
+
