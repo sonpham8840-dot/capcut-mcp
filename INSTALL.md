@@ -6,7 +6,7 @@ MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (
 
 ## Yêu cầu
 - macOS, nên dùng chip Apple Silicon (phụ đề tự động và tracking chạy bằng GPU Apple).
-- CapCut desktop, đã thử với bản 9.9.0. Bản khác có thể lệch định dạng.
+- CapCut desktop, đã kiểm với các bản 9.9.0, 9.9.7-beta1, 10.0.7-beta1. Bản khác có thể lệch định dạng.
 - Claude Code (app Claude desktop hoặc CLI).
 - Homebrew. Script tự cài `uv` và `ffmpeg` nếu thiếu.
 
@@ -40,10 +40,13 @@ MCP này cho Claude Code đọc và sửa trực tiếp project CapCut desktop (
 
 
 ## Cài từ GitHub và tự cập nhật
-1. Có quyền vào repo `sonpham8840-dot/capcut-mcp` (chủ repo mời tài khoản GitHub của máy này), cài `gh` (`brew install gh`) và chạy `gh auth login` một lần.
-2. `gh repo clone sonpham8840-dot/capcut-mcp ~/tools/capcut-mcp` rồi `zsh ~/tools/capcut-mcp/install.sh`.
-3. Từ đó MCP tự `git pull` lúc khởi động và mỗi ngày một lần, rồi tự khởi động lại khi rảnh: bản mới dùng được ngay trong phiên đang mở (gọi `capcut_mcp_update` để kiểm tra ngay). Xem trạng thái bằng `capcut_ui_status` (mục `mcp_update`). Tắt: đặt biến môi trường `CAPCUT_MCP_AUTO_UPDATE=0` cho MCP.
-4. Nếu bản mới báo `helper_changed`: chạy lại `install.sh` và cấp lại quyền Accessibility + Screen Recording cho "CapCut MCP Helper".
+1. Clone và chạy script cài đặt:
+   ```bash
+   git clone https://github.com/sonpham8840-dot/capcut-mcp.git ~/tools/capcut-mcp
+   zsh ~/tools/capcut-mcp/install.sh
+   ```
+2. Từ đó MCP tự `git pull` lúc khởi động và mỗi ngày một lần, rồi tự khởi động lại khi rảnh: bản mới dùng được ngay trong phiên đang mở (gọi `capcut_mcp_update` để kiểm tra ngay). Xem trạng thái bằng `capcut_ui_status` (mục `mcp_update`). Tắt: đặt biến môi trường `CAPCUT_MCP_AUTO_UPDATE=0` cho MCP.
+3. Nếu bản mới báo `helper_changed`: chạy lại `install.sh` và cấp lại quyền Accessibility + Screen Recording cho "CapCut MCP Helper".
 
 ## Sau khi CapCut cập nhật
 Gọi `capcut_ui_selfcheck` (khoảng 40 s, đóng project thật trước). `capcut_ui_status` báo `version_warning` khi bản CapCut chưa được kiểm. Nếu chỉ còn bước `capcut_version` lỗi, thêm bản đó vào `TESTED_CAPCUT` trong `capcut_ui.py`, commit và push.

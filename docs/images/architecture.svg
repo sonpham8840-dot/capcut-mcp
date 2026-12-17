@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 440" width="1180" height="440" role="img" aria-label="Kiến trúc CapCut MCP">
+  <defs>
+    <!-- Multi-stop midnight background gradient -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="38%" stop-color="#0B1120"/>
+      <stop offset="72%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+
+    <!-- Subtle ambient corner glows -->
+    <radialGradient id="glowCyan" cx="0.22" cy="0.28" r="0.45" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#0EA5E9" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0.82" cy="0.72" r="0.48" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Card surface gradients (4+ stops) -->
+    <linearGradient id="cardSlate" x1="0" y1="0" x2="0" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#162033" stop-opacity="0.94"/>
+      <stop offset="75%" stop-color="#111827" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#0D1322" stop-opacity="0.98"/>
+    </linearGradient>
+
+    <linearGradient id="cardCore" x1="0" y1="0" x2="1" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#1A2C46"/>
+      <stop offset="35%" stop-color="#142238"/>
+      <stop offset="70%" stop-color="#111C2F"/>
+      <stop offset="100%" stop-color="#0E1728"/>
+    </linearGradient>
+
+    <!-- Accent bars -->
+    <linearGradient id="accentCyan" x1="0" y1="0" x2="1" y2="0" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="35%" stop-color="#38BDF8"/>
+      <stop offset="70%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="accentEmerald" x1="0" y1="0" x2="0" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="40%" stop-color="#10B981"/>
+      <stop offset="75%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="accentCyanV" x1="0" y1="0" x2="0" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="40%" stop-color="#38BDF8"/>
+      <stop offset="75%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="accentViolet" x1="0" y1="0" x2="0" y2="1" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="40%" stop-color="#818CF8"/>
+      <stop offset="75%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="accentAmber" x1="0" y1="0" x2="1" y2="0" color-interpolation="linearRGB">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="40%" stop-color="#F59E0B"/>
+      <stop offset="75%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <!-- Subtle grid pattern -->
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.9" fill="#334155" fill-opacity="0.38"/>
+    </pattern>
+
+    <!-- Colored drop shadow filter (never pure black) -->
+    <filter id="cardShadow" x="-12%" y="-15%" width="124%" height="136%" color-interpolation-filters="linearRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="blur"/>
+      <feOffset in="blur" dx="0" dy="6" result="offset"/>
+      <feFlood flood-color="#050816" flood-opacity="0.55" result="color"/>
+      <feComposite in="color" in2="offset" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#22D3EE"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#34D399"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#818CF8"/>
+    </marker>
+  </defs>
+
+  <style>
+    .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; fill: #F8FAFC; }
+    .pill-text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #BAE6FD; }
+    .card-badge { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.9px; }
+    .card-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #F8FAFC; }
+    .card-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+    .card-sub { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; fill: #94A3B8; }
+    .card-sub-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; fill: #CBD5E1; }
+    .edge-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #7DD3FC; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas background -->
+  <rect x="1" y="1" width="1178" height="438" rx="18" fill="url(#bgGrad)" stroke="#1E293B" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1178" height="438" rx="18" fill="url(#dotGrid)" opacity="0.55"/>
+  <rect x="1" y="1" width="1178" height="438" rx="18" fill="url(#glowCyan)"/>
+  <rect x="1" y="1" width="1178" height="438" rx="18" fill="url(#glowViolet)"/>
+
+  <!-- Header -->
+  <rect x="32" y="29" width="5" height="22" rx="2.5" fill="url(#accentCyan)"/>
+  <text x="48" y="46" class="title">Kiến trúc CapCut MCP</text>
+
+  <rect x="914" y="25" width="234" height="30" rx="15" fill="#0F172A" stroke="#1E3A5F" stroke-width="1.2"/>
+  <circle cx="932" cy="40" r="4" fill="#34D399"/>
+  <text x="944" y="44" class="pill-text">macOS · Windows · 152 Tools</text>
+
+  <line x1="32" y1="68" x2="1148" y2="68" stroke="#1E293B" stroke-width="1"/>
+
+  <!-- Column 1: Claude Code -->
+  <g filter="url(#cardShadow)">
+    <rect x="32" y="177" width="146" height="140" rx="14" fill="url(#cardSlate)" stroke="#334155" stroke-width="1.2"/>
+    <path d="M 33 190 A 13 13 0 0 1 46 178 L 164 178 A 13 13 0 0 1 177 190 L 177 182 L 33 182 Z" fill="url(#accentAmber)"/>
+    <text x="48" y="206" class="card-badge" fill="#FBBF24">CLIENT</text>
+    <text x="48" y="233" class="card-title">Claude Code</text>
+    <line x1="48" y1="247" x2="162" y2="247" stroke="#263348" stroke-width="1"/>
+    <text x="48" y="269" class="card-sub">Desktop / CLI</text>
+    <text x="48" y="289" class="card-sub">Giao tiếp MCP</text>
+  </g>
+
+  <!-- Column 2: capcut_supervisor.py -->
+  <g filter="url(#cardShadow)">
+    <rect x="264" y="162" width="198" height="170" rx="14" fill="url(#cardSlate)" stroke="#334155" stroke-width="1.2"/>
+    <path d="M 265 175 A 13 13 0 0 1 278 163 L 448 163 A 13 13 0 0 1 461 175 L 461 167 L 265 167 Z" fill="url(#accentCyan)"/>
+    <text x="280" y="190" class="card-badge" fill="#22D3EE">SUPERVISOR</text>
+    <text x="280" y="217" class="card-code">capcut_supervisor.py</text>
+    <line x1="280" y1="231" x2="446" y2="231" stroke="#263348" stroke-width="1"/>
+    <circle cx="286" cy="253" r="3" fill="#22D3EE"/>
+    <text x="296" y="257" class="card-sub">Tự cập nhật GitHub</text>
+    <circle cx="286" cy="277" r="3" fill="#34D399"/>
+    <text x="296" y="281" class="card-sub">Hot-reload khi rảnh</text>
+    <circle cx="286" cy="301" r="3" fill="#818CF8"/>
+    <text x="296" y="305" class="card-sub">Auto-restart khi lỗi</text>
+  </g>
+
+  <!-- Column 3: server.py -->
+  <g filter="url(#cardShadow)">
+    <rect x="574" y="146" width="188" height="202" rx="14" fill="url(#cardCore)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.4"/>
+    <path d="M 575 159 A 13 13 0 0 1 588 147 L 748 147 A 13 13 0 0 1 761 159 L 761 151 L 575 151 Z" fill="url(#accentCyan)"/>
+    <text x="590" y="174" class="card-badge" fill="#38BDF8">MCP SERVER</text>
+    <text x="590" y="201" class="card-code" font-size="15">server.py</text>
+    <rect x="590" y="213" width="86" height="22" rx="11" fill="#0E293D" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="633" y="228" class="pill-text" text-anchor="middle">152 tools</text>
+    <line x1="590" y1="247" x2="746" y2="247" stroke="#263A52" stroke-width="1"/>
+    <text x="590" y="269" class="card-sub">• Timeline &amp; Freeze</text>
+    <text x="590" y="290" class="card-sub">• Text, Font &amp; Crop</text>
+    <text x="590" y="311" class="card-sub">• Audio &amp; Tracking</text>
+    <text x="590" y="332" class="card-sub">• Validate &amp; Batch</text>
+  </g>
+
+  <!-- Column 4a: Draft JSON Engine -->
+  <g filter="url(#cardShadow)">
+    <rect x="824" y="86" width="324" height="96" rx="14" fill="url(#cardSlate)" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="831" y="96" width="4" height="76" rx="2" fill="url(#accentEmerald)"/>
+    <text x="846" y="111" class="card-badge" fill="#34D399">SHARED CORE</text>
+    <text x="846" y="133" class="card-title">Draft JSON Engine</text>
+    <text x="846" y="154" class="card-sub-code">draft_info.json · Auto backup</text>
+    <text x="846" y="172" class="card-sub">Đọc/ghi trực tiếp đa nền tảng (macOS &amp; Win)</text>
+  </g>
+
+  <!-- Column 4b: macOS UI Control -->
+  <g filter="url(#cardShadow)">
+    <rect x="824" y="199" width="324" height="96" rx="14" fill="url(#cardSlate)" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="831" y="209" width="4" height="76" rx="2" fill="url(#accentCyanV)"/>
+    <text x="846" y="224" class="card-badge" fill="#22D3EE">MACOS UI LAYER</text>
+    <text x="846" y="246" class="card-title">macOS UI Control</text>
+    <text x="846" y="267" class="card-sub-code">capcut_ui.py + CapCutHelper.app</text>
+    <text x="846" y="285" class="card-sub">Preview từng frame · Export · Tự đóng popup</text>
+  </g>
+
+  <!-- Column 4c: Windows UI Control -->
+  <g filter="url(#cardShadow)">
+    <rect x="824" y="312" width="324" height="96" rx="14" fill="url(#cardSlate)" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="831" y="322" width="4" height="76" rx="2" fill="url(#accentViolet)"/>
+    <text x="846" y="337" class="card-badge" fill="#A78BFA">WINDOWS UI LAYER</text>
+    <text x="846" y="359" class="card-title">Windows UI Control</text>
+    <text x="846" y="380" class="card-sub-code">windows/capcut_ui_win.py</text>
+    <text x="846" y="398" class="card-sub">UI Automation + SendInput · +7 tool riêng</text>
+  </g>
+
+  <!-- Connectors & Labels rendered cleanly in foreground -->
+  <!-- Col 1 -> Col 2 -->
+  <line x1="178" y1="247" x2="257" y2="247" stroke="#22D3EE" stroke-width="2" marker-end="url(#arrowCyan)"/>
+  <rect x="184" y="218" width="74" height="20" rx="7" fill="#0B1324" stroke="#164E63" stroke-width="1"/>
+  <text x="221" y="231" class="edge-label">MCP stdio</text>
+
+  <!-- Col 2 -> Col 3 -->
+  <line x1="462" y1="247" x2="567" y2="247" stroke="#22D3EE" stroke-width="2" marker-end="url(#arrowCyan)"/>
+  <rect x="467" y="218" width="102" height="20" rx="7" fill="#0B1324" stroke="#164E63" stroke-width="1"/>
+  <text x="518" y="231" class="edge-label">spawn &amp; reload</text>
+
+  <!-- Col 3 -> Col 4 (3 smooth paths) -->
+  <path d="M 762 225 C 794 225, 790 134, 817 134" fill="none" stroke="#34D399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <line x1="762" y1="247" x2="817" y2="247" stroke="#22D3EE" stroke-width="2" marker-end="url(#arrowCyan)"/>
+  <path d="M 762 269 C 794 269, 790 360, 817 360" fill="none" stroke="#818CF8" stroke-width="2" marker-end="url(#arrowViolet)"/>
+</svg>

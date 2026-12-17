@@ -1,13 +1,31 @@
-# CapCut MCP
+<p align="center">
+  <img src="docs/images/hero-banner.png" alt="CapCut MCP Banner" width="100%">
+</p>
+
+<h1 align="center">CapCut MCP</h1>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple&logoColor=white" alt="macOS Apple Silicon">
+  <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/MCP%20Tools-152-22D3EE" alt="152 MCP Tools">
+  <img src="https://img.shields.io/badge/CapCut-9.9.0%20%E2%80%93%2010.0.7-818CF8" alt="CapCut 9.9.0 - 10.0.7">
+</p>
 
 MCP server cho Claude Code đọc, sửa và điều khiển trực tiếp project CapCut desktop. Các tính năng chính:
 
 - dựng timeline, nhiều timeline trong một project;
-- chữ, sticker, shape, hiệu ứng, màu, mask, keyframe;
-- âm thanh, phụ đề tự động, vùng In / Out;
-- tìm take, tracking vật thể, kiểm tra vùng an toàn có dò mặt;
-- đóng gói / chuyển project;
+- chữ, tìm & tải font online, sticker, shape, hiệu ứng, màu, mask, crop theo tỉ lệ & xoay góc, freeze frame, keyframe;
+- âm thanh, phụ đề tự động, kiểm tra âm thanh, vùng In / Out theo từng timeline;
+- tìm take, tìm chỗ đọc vấp, tìm draft theo media, tracking vật thể, kiểm tra vùng an toàn có dò mặt;
+- tự tìm & relink source thiếu, tự đóng popup "Link media", đóng gói / chuyển project;
 - preview đúng từng frame và xuất video bằng chính CapCut.
+
+<p align="center">
+  <img src="docs/images/workflow-showcase.png" alt="CapCut MCP Workflow Showcase" width="100%">
+  <br>
+  <em>Timeline đa track &amp; phụ đề · Tracking &amp; vùng an toàn · Preview từng frame &amp; xuất video</em>
+</p>
 
 | Nền tảng | CapCut đã kiểm | Số tool | Cài đặt |
 |---|---|---|---|
@@ -18,25 +36,16 @@ Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khi�
 - **macOS:** `capcut_ui.py` + `CapCutHelper.app` (Accessibility).
 - **Windows:** `windows/capcut_ui_win.py` (UI Automation + SendInput).
 
+## Kiến trúc
+
+![Kiến trúc CapCut MCP](docs/images/architecture.svg)
+
 ## Cài trên máy Mac
 
-1. Có quyền vào repo (private), rồi đăng nhập GitHub:
+1. Clone repo và chạy script cài đặt:
 
    ```bash
-   brew install gh
-   ```
-
-   ```bash
-   gh auth login
-   ```
-
-2. Clone và cài:
-
-   ```bash
-   gh repo clone sonpham8840-dot/capcut-mcp ~/tools/capcut-mcp
-   ```
-
-   ```bash
+   git clone https://github.com/sonpham8840-dot/capcut-mcp.git ~/tools/capcut-mcp
    zsh ~/tools/capcut-mcp/install.sh
    ```
 
@@ -46,8 +55,8 @@ Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khi�
    - build và ký `CapCutHelper.app` từ `helper/`;
    - build `bin/capcut-faces` từ `faces/`.
 
-3. Cấp quyền **Accessibility** và **Screen & System Audio Recording** cho "CapCut MCP Helper" trong System Settings → Privacy & Security.
-4. Mở phiên Claude mới. Gọi `capcut_ui_status`, rồi `capcut_ui_selfcheck`.
+2. Cấp quyền **Accessibility** và **Screen & System Audio Recording** cho "CapCut MCP Helper" trong System Settings → Privacy & Security.
+3. Mở phiên Claude mới. Gọi `capcut_ui_status`, rồi `capcut_ui_selfcheck`.
 
 Chi tiết: [INSTALL.md](INSTALL.md). Bản Windows: [windows/README-WINDOWS.md](windows/README-WINDOWS.md).
 
@@ -127,6 +136,18 @@ Bản Windows có các bước tương tự (không có bước kiểm quyền v
 - [INSTALL.md](INSTALL.md): cài và cập nhật trên macOS.
 - [windows/README-WINDOWS.md](windows/README-WINDOWS.md): cài, build và khác biệt của bản Windows.
 
-**Quy trình sửa:** sửa trên một máy, chạy smoke test, commit và push lên `main`. Máy khác tự kéo về ở phiên Claude sau.
+**Quy trình đóng góp / sửa:** fork repo (hoặc tạo nhánh mới nếu có quyền ghi trực tiếp), chạy smoke test trước khi tạo Pull Request hoặc push lên `main`. Máy khác tự kéo về ở phiên Claude sau.
 
 Không có trong repo, mỗi máy tự tạo lại: `backups/`, `locks/`, `cache/`, `.venv-tracker/`, các file binary đã build.
+
+## Bản quyền
+
+Copyright (c) 2026 Son Pham (sonpham8840-dot)
+
+Dự án được phát hành theo giấy phép **GNU General Public License v3.0 (GPL-3.0)** — xem toàn văn trong [LICENSE](LICENSE).
+
+- Bạn được phép sử dụng, chỉnh sửa và phân phối lại mã nguồn.
+- Mọi bản chỉnh sửa hoặc sản phẩm phái sinh khi phân phối lại **bắt buộc phải công khai mã nguồn theo cùng giấy phép GPL-3.0** và giữ nguyên thông báo bản quyền.
+- Phần mềm được cung cấp nguyên trạng ("AS IS"), không kèm bảo hành dưới bất kỳ hình thức nào.
+
+**Miễn trừ trách nhiệm & nhãn hiệu:** CapCut MCP là dự án độc lập, không liên kết, không được tài trợ hay xác nhận bởi CapCut hoặc ByteDance. "CapCut" và các nhãn hiệu liên quan thuộc quyền sở hữu của chủ sở hữu tương ứng.
