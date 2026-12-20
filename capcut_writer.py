@@ -234,6 +234,7 @@ def _track_brush(draft_folder: Path, folder_id: str, seg: dict[str, Any], video:
     if not TRACKER_PY.exists():
         raise WriteError(f"Tracker environment missing ({TRACKER_PY.parent.parent}); " + ("run windows\\setup-tracker.ps1 to create it." if WINDOWS else "see USAGE.md to recreate it."))
     prompt = {k: v for k, v in track.items() if v is not None}
+    track_fps = prompt.pop("track_fps", None)
     if image:
         img = Path(image).expanduser()
         if not img.is_file():
@@ -247,7 +248,8 @@ def _track_brush(draft_folder: Path, folder_id: str, seg: dict[str, Any], video:
     import capcut_sam as sam
     try:
         res = sam.run(TRACKER_PY, HERE / "tracker.py", video=video["path"], start_us=start, end_us=end,
-                      fps=fps, width=W, height=H, out=str(out), prompt=prompt)
+                      fps=fps, width=W, height=H, out=str(out), prompt=prompt,
+                      track_fps=track_fps if track_fps and track_fps < fps else None)
     except sam.SamError as exc:
         shutil.rmtree(out, ignore_errors=True)
         raise WriteError(f"Object tracking failed: {exc}") from exc

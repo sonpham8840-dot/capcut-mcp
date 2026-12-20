@@ -510,7 +510,9 @@ Khi không truyền `track_index`, server tự chọn track còn trống. Nếu 
   - `track_negative_points` để chỉ những chỗ **không** thuộc vật thể.
   - `track_at_s` là thời điểm (giây, tính từ đầu clip) mà điểm/khung áp vào; mô hình bám xuôi và ngược từ đó.
   - Dùng mô hình **SAM 2.1 Small** của Meta (cache Hugging Face, tải ngày 18/11/2026), chạy trên GPU Apple ở chế độ float16. Kết quả gần như trùng tuyệt đối với float32 nhưng nhanh gấp đôi.
-  - Tốc độ: khoảng **0,8–1 giây cho mỗi khung** trên M4 16 GB. Clip 3 giây (76 khung) mất khoảng 60 giây; clip 10 giây có thể mất 4–5 phút.
+  - Tốc độ (khi SAM chạy trên mọi khung): khoảng **0,8–1 giây cho mỗi khung** trên M4 16 GB, khoảng 0,12 giây trên RTX 3060. Clip 3 giây (76 khung) mất khoảng 60 giây trên M4.
+  - **`track_fps` (mặc định 20):** SAM chỉ chạy khoảng 20 khung mỗi giây (cứ `round(fps gốc / 20)` khung lấy một, tính từ khung có điểm/khung). Các khung còn lại được lấp bằng cách dịch và co giãn mask của hai khung đã dò kề bên theo tâm và kích thước của chúng (`capcut_maskinterp.py`). Vẫn ghi đủ mask cho từng khung gốc. `track_fps=0` để SAM chạy trên mọi khung như trước. Clip gốc 25–30 khung/giây chỉ bớt khoảng một nửa số khung, clip 24 khung/giây thì không đổi.
+  - Đo trên 25 clip iPhone 4K 60 khung/giây quay sản phẩm cầm tay (mỗi clip tối đa 8 giây, 8.547 khung, RTX 3060, 20/12/2026): so với SAM chạy trên mọi khung, IoU trung bình 0,992, 5% khung tệ nhất trung bình 0,979, chỉ 3 khung dưới 0,8; tổng thời gian 492 giây thay vì 1.305 giây. Các khung lệch nhiều nhất là do chính SAM chập chờn (lúc gộp thêm chi tiết bên cạnh, lúc không), không phải do nội suy đặt sai chỗ.
   - Môi trường chạy riêng: `~/tools/capcut-mcp/.venv-tracker` (torch 2.8.0, torchvision 0.23.0, transformers 5.21.0). Nếu mất, tạo lại bằng:
     `uv venv --python 3.11 .venv-tracker && uv pip install --python .venv-tracker/bin/python "torch==2.8.0" "torchvision==0.23.0" "transformers==5.21.0" numpy pillow`
   - Script bám vật thể: `tracker.py`. Đặt biến môi trường `CAPCUT_TRACK_FP32=1` nếu muốn chạy float32 (chậm hơn, tốn bộ nhớ hơn).

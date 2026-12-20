@@ -82,6 +82,30 @@ def make_fixture(root: Path) -> None:
     }), encoding="utf-8")
 
 
+def check_mask_interpolation() -> None:
+    """capcut_maskinterp (Brush tracking fills the frames between SAM's key frames): a square that moves and
+    grows between two key masks lands in between, and a hidden object (empty key) is held, not invented."""
+    import numpy as np
+    sys.path.insert(0, str(REPO))
+    import capcut_maskinterp as mi
+
+    def square(x: int, y: int, size: int) -> np.ndarray:
+        m = np.zeros((120, 200), bool)
+        m[y:y + size, x:x + size] = True
+        return m
+
+    def iou(a: np.ndarray, b: np.ndarray) -> float:
+        return float((a & b).sum() / max(1, (a | b).sum()))
+
+    out = mi.fill({0: square(10, 20, 30), 3: square(70, 50, 42)}, 6)
+    assert len(out) == 6 and iou(out[5], out[3]) == 1.0
+    assert iou(out[1], square(30, 30, 34)) > 0.85, iou(out[1], square(30, 30, 34))
+    assert iou(out[2], square(50, 40, 38)) > 0.85, iou(out[2], square(50, 40, 38))
+    gone = mi.fill({0: square(10, 20, 30), 4: np.zeros((120, 200), bool)}, 5)
+    assert iou(gone[1], square(10, 20, 30)) == 1.0 and not gone[3].any()
+    print("PASS: Brush mask interpolation between tracked frames")
+
+
 def server_command() -> tuple[str, list[str]]:
     if len(sys.argv) > 1:
         return sys.argv[1], []
@@ -92,6 +116,7 @@ def server_command() -> tuple[str, list[str]]:
 async def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
+        check_mask_interpolation()
         root = tmp_path / "drafts"
         root.mkdir()
         make_fixture(root)
