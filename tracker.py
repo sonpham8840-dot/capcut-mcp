@@ -36,9 +36,11 @@ US = 1_000_000
 
 def extract_frames(video: str, start_us: int, end_us: int, fps: float, w: int, h: int) -> np.ndarray:
     dur = (end_us - start_us) / US + 1 / fps
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{start_us / US:.6f}", "-i", video, "-t", f"{dur:.6f}",
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start_us / US:.6f}", "-i", video, "-t", f"{dur:.6f}",
            "-vf", f"fps={fps},scale={w}:{h}", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
-    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    # The worker's stdin carries jobs. On Windows a reader thread keeps a read pending on that pipe, and an
+    # ffmpeg that inherits it blocks on it forever (seen on a 30 s clip), so ffmpeg gets no stdin at all.
+    raw = subprocess.run(cmd, capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout
     n = len(raw) // (w * h * 3)
     return np.frombuffer(raw[: n * w * h * 3], dtype=np.uint8).reshape(n, h, w, 3)
 
@@ -86,8 +88,9 @@ def track(video: str, start_us: int, end_us: int, fps: float, width: int, height
     f0 = min(len(frames) - 1, max(0, round(float(prompt.get("frame_s", 0.0)) * fps)))
     kw: dict = {"inference_session": session, "frame_idx": f0, "obj_ids": 1}
     if prompt.get("mask_image"):
-        r = subprocess.run(["ffmpeg", "-v", "error", "-i", prompt["mask_image"], "-vf", f"scale={w}:{h},format=gray",
-                            "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, check=True)
+        r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", prompt["mask_image"], "-vf",
+                            f"scale={w}:{h},format=gray", "-frames:v", "1", "-f", "rawvideo", "-"],
+                           capture_output=True, check=True, stdin=subprocess.DEVNULL)
         m = np.frombuffer(r.stdout, dtype=np.uint8).reshape(h, w) > 127
         if not m.any():
             raise ValueError("mask_image is all black")
