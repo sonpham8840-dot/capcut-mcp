@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/CapCut-9.9.0%20%E2%80%93%2010.0.7-818CF8" alt="CapCut 9.9.0 - 10.0.7">
 </p>
 
-MCP server cho Claude Code đọc, sửa và điều khiển trực tiếp project CapCut desktop. Các tính năng chính:
+MCP server cho **Claude Code** và **OpenAI Codex** đọc, sửa và điều khiển trực tiếp project CapCut desktop. Các tính năng chính:
 
 - dựng timeline, nhiều timeline trong một project;
 - chữ, tìm & tải font online, sticker, shape, hiệu ứng, màu, mask, crop theo tỉ lệ & xoay góc, freeze frame, keyframe;
@@ -62,13 +62,31 @@ Hai bản dùng chung `server.py` và các module `capcut_*`. Lớp điều khi�
 
 Chi tiết: [INSTALL.md](INSTALL.md). Bản Windows: [windows/README-WINDOWS.md](windows/README-WINDOWS.md).
 
+## Dùng với Codex
+
+`install.sh` đăng ký MCP cho Claude Code (trên Windows, `windows\setup.ps1` tạo `mcp.windows.json` cho Claude). Với OpenAI Codex, thêm một lần bằng Codex CLI (lệnh này ghi vào `~/.codex/config.toml`), rồi mở phiên Codex mới:
+
+- **macOS:**
+
+  ```bash
+  codex mcp add capcut -- uv run --quiet --script ~/tools/capcut-mcp/server.py
+  ```
+
+- **Windows** (sau khi chạy `windows\setup.ps1`; thay bằng đường dẫn thật của thư mục clone):
+
+  ```powershell
+  codex mcp add capcut -- C:\path\to\capcut-mcp\windows\.venv\Scripts\python.exe C:\path\to\capcut-mcp\windows\server_windows.py
+  ```
+
+Kiểm tra bằng `codex mcp list`; gỡ bằng `codex mcp remove capcut`. Codex hỏi người dùng duyệt trước khi chạy các tool được đánh dấu nguy hiểm, ví dụ `capcut_trash_draft`.
+
 ## Tự cập nhật
 
-MCP chạy sau một lớp **supervisor** mỏng (`capcut_supervisor.py`). Claude Code nói chuyện với supervisor, supervisor chạy `server.py` thật như tiến trình con:
+MCP chạy sau một lớp **supervisor** mỏng (`capcut_supervisor.py`). AI (Claude Code hoặc Codex) nói chuyện với supervisor, supervisor chạy `server.py` thật như tiến trình con:
 
 - **Kiểm tra bản mới:** lúc khởi động và **mỗi ngày một lần** (`CAPCUT_MCP_UPDATE_HOURS`, mặc định 24, tối thiểu 0,1), supervisor chạy `git fetch` + `merge --ff-only` từ GitHub.
 - **Kiểm tra ngay:** gọi tool `capcut_mcp_update`.
-- **Dùng code mới ngay trong phiên:** khi commit trong thư mục MCP đổi (do tự cập nhật, `capcut_mcp_update` hay `git pull` tay), supervisor chờ tới lúc không còn lệnh nào đang chạy (rảnh 3 giây). Sau đó nó khởi động lại server, phát lại bước bắt tay MCP, và báo Claude Code nạp lại danh sách tool (`notifications/tools/list_changed`). Phiên dài không cần mở lại.
+- **Dùng code mới ngay trong phiên:** khi commit trong thư mục MCP đổi (do tự cập nhật, `capcut_mcp_update` hay `git pull` tay), supervisor chờ tới lúc không còn lệnh nào đang chạy (rảnh 3 giây). Sau đó nó khởi động lại server, phát lại bước bắt tay MCP, và báo AI nạp lại danh sách tool (`notifications/tools/list_changed`). Phiên dài không cần mở lại.
 - **Tự phục hồi:** server con chết giữa chừng thì được chạy lại ngay; lệnh đang dở nhận lỗi "thử lại".
 - **Không phải đăng ký lại:** `server.py` chạy trực tiếp tự chuyển sang supervisor, nên đăng ký `uv run --script server.py` cũ vẫn dùng được. Tắt supervisor bằng `CAPCUT_MCP_SUPERVISOR=0`; khi đó server chỉ pull lúc khởi động, code mới dùng từ phiên sau.
 
@@ -138,7 +156,7 @@ Bản Windows có các bước tương tự (không có bước kiểm quyền v
 - [INSTALL.md](INSTALL.md): cài và cập nhật trên macOS.
 - [windows/README-WINDOWS.md](windows/README-WINDOWS.md): cài, build và khác biệt của bản Windows.
 
-**Quy trình đóng góp / sửa:** fork repo (hoặc tạo nhánh mới nếu có quyền ghi trực tiếp), chạy smoke test trước khi tạo Pull Request hoặc push lên `main`. Máy khác tự kéo về ở phiên Claude sau.
+**Quy trình đóng góp / sửa:** fork repo (hoặc tạo nhánh mới nếu có quyền ghi trực tiếp), chạy smoke test trước khi tạo Pull Request hoặc push lên `main`. Máy khác tự kéo về ở phiên sau.
 
 Không có trong repo, mỗi máy tự tạo lại: `backups/`, `locks/`, `cache/`, `.venv-tracker/`, các file binary đã build.
 

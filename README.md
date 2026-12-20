@@ -14,8 +14,8 @@
   <img src="https://img.shields.io/badge/CapCut-9.9.0%20%E2%80%93%2010.0.7-818CF8" alt="CapCut 9.9.0 - 10.0.7">
 </p>
 
-**CapCut MCP** is a Model Context Protocol (MCP) server that lets Claude Code (and other MCP clients) read, edit and
-drive **CapCut desktop** projects on **macOS and Windows**. It is AI video editing automation for CapCut: Claude builds
+**CapCut MCP** is a Model Context Protocol (MCP) server that lets **Claude Code** and **OpenAI Codex** read, edit and
+drive **CapCut desktop** projects on **macOS and Windows**. It is AI video editing automation for CapCut: the AI builds
 the timeline, adds text, captions and effects, checks the result frame by frame and exports the video through CapCut
 itself.
 
@@ -36,9 +36,9 @@ Main features:
   <em>Multi-track timeline &amp; captions · Tracking &amp; safe zones · Frame-exact preview &amp; export</em>
 </p>
 
-## What you can ask Claude
+## What you can ask
 
-Once the MCP is connected, you talk to Claude in plain language, for example:
+Once the MCP is connected, you talk to Claude or Codex in plain language, for example:
 
 - "Make a new project from these three clips, cut the stumbles and add auto captions."
 - "Put a title in the first 3 seconds and keep it inside the TikTok safe zone."
@@ -82,9 +82,29 @@ platform:
 
 Details: [INSTALL.md](INSTALL.md). Windows: [windows/README-WINDOWS.md](windows/README-WINDOWS.md).
 
+## Use with Codex
+
+`install.sh` registers the MCP for Claude Code (on Windows, `windows\setup.ps1` writes `mcp.windows.json` for Claude).
+For OpenAI Codex, add it once with the Codex CLI (it writes `~/.codex/config.toml`), then start a new Codex session:
+
+- **macOS:**
+
+  ```bash
+  codex mcp add capcut -- uv run --quiet --script ~/tools/capcut-mcp/server.py
+  ```
+
+- **Windows** (after `windows\setup.ps1`; use the full path of your clone):
+
+  ```powershell
+  codex mcp add capcut -- C:\path\to\capcut-mcp\windows\.venv\Scripts\python.exe C:\path\to\capcut-mcp\windows\server_windows.py
+  ```
+
+Check it with `codex mcp list`; remove it with `codex mcp remove capcut`. Codex asks for your approval before tools
+marked destructive, such as `capcut_trash_draft`.
+
 ## Self-update
 
-The MCP runs behind a thin **supervisor** (`capcut_supervisor.py`). Claude Code talks to the supervisor, which runs the
+The MCP runs behind a thin **supervisor** (`capcut_supervisor.py`). The AI client talks to the supervisor, which runs the
 real `server.py` as a child process:
 
 - **Update check:** at start and **once a day** (`CAPCUT_MCP_UPDATE_HOURS`, default 24, minimum 0.1) the supervisor runs
@@ -92,7 +112,7 @@ real `server.py` as a child process:
 - **Check now:** call the `capcut_mcp_update` tool.
 - **New code in the same session:** when the commit in the MCP folder changes (self-update, `capcut_mcp_update` or a
   manual `git pull`), the supervisor waits until no request is running (3 s idle). It then restarts the server, replays
-  the MCP handshake and tells Claude Code to reload the tool list (`notifications/tools/list_changed`). Long sessions do
+  the MCP handshake and tells the client to reload the tool list (`notifications/tools/list_changed`). Long sessions do
   not need to be reopened.
 - **Self-healing:** a child server that dies is started again at once; the request in progress gets a "retry" error.
 - **No re-registration:** `server.py` run directly switches to the supervisor by itself, so an old
@@ -182,7 +202,7 @@ in the registry after exporting, and moves the throwaway project to the Recycle 
 Most of these documents are in Vietnamese.
 
 **Contributing:** fork the repo (or make a new branch if you have write access) and run the smoke tests before opening
-a Pull Request. Other machines pull the change in their next Claude session.
+a Pull Request. Other machines pull the change in their next session.
 
 Not in the repo, recreated on each machine: `backups/`, `locks/`, `cache/`, `.venv-tracker/`, built binaries.
 
