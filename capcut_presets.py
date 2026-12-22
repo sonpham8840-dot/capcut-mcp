@@ -298,5 +298,5 @@ def apply(d: "cw.Draft", segment_id: str, look: dict[str, Any], with_position: b
         clip["transform"] = {"x": float(tr["x"]), "y": float(tr["y"])}
         clip["scale"] = {"x": float(tr["scale"]), "y": float(tr["scale"])}
         clip["rotation"] = float(tr["rotation"])
-        seg["uniform_scale"] = {"on": True, "value": float(tr["scale"])}
+        seg["uniform_scale"] = {"on": True, "value": 1.0}
     return {"segment_id": segment_id, "text": content.get("text"), "position_applied": bool(with_position)}

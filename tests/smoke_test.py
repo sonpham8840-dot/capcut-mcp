@@ -106,6 +106,35 @@ def check_mask_interpolation() -> None:
     print("PASS: Brush mask interpolation between tracked frames")
 
 
+def check_popup_rules() -> None:
+    """CapCut windows recorded on 22/12/2026 that are not popups: the Export dialog on a text-heavy project (the
+    timeline's labels fill the listed texts), the render progress, and the panel drawn while a project loads."""
+    if WINDOWS:
+        return
+    sys.path.insert(0, str(REPO))
+    import capcut_ui as cui
+
+    def win(role: str, texts: list[str], buttons: list[str], title: str = "") -> dict:
+        return {"role": role, "title": title, "texts": texts[:12], "all_texts": texts,
+                "buttons": [{"label": b, "safe_priority": 0 if b.lower() == "cancel" else None} for b in buttons]}
+
+    clips = [f"MTLSText:Chữ {i}" for i in range(20)]
+    settings = win("AXSheet", clips, ["ExportFileNameInputBtn", "automationcancel", "ExportOkBtn"])
+    sheet = {"role": "AXSheet", "x": 920, "y": 413, "w": 720, "h": 643}
+    boxes = [{"x": 920, "y": 404, "w": 720, "h": 663}]  # "ExportDialog", as read while the page was changing
+    finished = win("AXSheet", clips, ["automationopenFolderBtn", "publish_pc_btn", "automationcloseBtn"])
+    panel = win("AXWindow", ["automation", "automationmaterial_order_btn", "project_config_default"],
+                ["automation", "automationmaterial_filter_btn"])
+    link = win("AXWindow", ["Link media", "PlayerPlayBtn"], ["PlayerPlayBtn"], "Link media")
+    question = win("AXWindow", ["Save changes?"], ["Cancel", "Save"])
+    assert cui._is_export_settings(settings) and cui._is_export_finished(finished)
+    assert cui._is_export_sheet(sheet, boxes) and not cui._is_export_sheet({**sheet, "y": 600, "h": 200}, boxes)
+    assert cui._may_pass(panel) and cui._may_pass(win("AXWindow", [], []))
+    for real in (link, question):
+        assert not (cui._is_export_settings(real) or cui._is_export_finished(real) or cui._may_pass(real)), real
+    print("PASS: Export dialog, render progress and loading panel are not popups")
+
+
 def server_command() -> tuple[str, list[str]]:
     if len(sys.argv) > 1:
         return sys.argv[1], []
@@ -117,6 +146,7 @@ async def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         check_mask_interpolation()
+        check_popup_rules()
         root = tmp_path / "drafts"
         root.mkdir()
         make_fixture(root)
@@ -198,6 +228,25 @@ async def main() -> None:
                     await call("capcut_restore_backup", {"draft": name, "backup_name": Path(result["backup"]).name})
                     assert not json.loads(project.read_bytes())["tracks"]
                     print("PASS: create, batch rollback, split, text, update, In/Out and restore")
+
+                    # filmed upright, stored sideways: the size as shown, and a 9:16 crop that keeps the whole frame
+                    turned = tmp_path / "turned.mp4"
+                    subprocess.run([ffmpeg, "-v", "error", "-display_rotation", "90", "-i", str(video), "-c", "copy",
+                                    str(turned)], check=True)
+                    seg = (await call("capcut_add_video", {"draft": name, "path": str(turned)}))["segment_id"]
+                    mat = json.loads(project.read_bytes())["materials"]["videos"][-1]
+                    assert (mat["width"], mat["height"]) == (240, 320), (mat["width"], mat["height"])
+                    crop = await call("capcut_set_clip_crop", {"draft": name, "segment_id": seg, "aspect_ratio": "3:4"})
+                    assert crop["reset"], crop
+                    # Uniform scale's value stays 1.0 whatever the scale; anything else squashes keyframed clips
+                    await call("capcut_update_segment", {"draft": name, "segment_id": seg, "scale": 2.0})
+                    await call("capcut_add_keyframes", {"draft": name, "segment_id": seg, "keyframes": [
+                        {"time_s": 0, "scale": 2.0}, {"time_s": 1, "scale": 2.5}]})
+                    clip = next(s for t in json.loads(project.read_bytes())["tracks"] for s in t["segments"]
+                                if s["id"] == seg)
+                    assert clip["clip"]["scale"] == {"x": 2.0, "y": 2.0}, clip["clip"]
+                    assert clip["uniform_scale"] == {"on": True, "value": 1.0}, clip["uniform_scale"]
+                    print("PASS: rotated clip size and crop, scale keyframes")
         print("PASS: smoke test")
 
 

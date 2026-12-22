@@ -405,10 +405,36 @@ def _is_player_overlay(candidate: dict[str, Any]) -> bool:
 
 
 def _is_export_settings(candidate: dict[str, Any]) -> bool:
-    # Qt can expose the native Export controls as an untitled AXSheet.
-    labels = {str(value).strip().casefold() for value in candidate["texts"]}
-    labels.update(b["label"].strip().casefold() for b in candidate["buttons"])
-    return {"exportfilenameinput", "exportpathinput", "exportokbtn"} <= labels
+    # Qt can expose the native Export controls as an untitled AXSheet. Judge by its own OK button: the listed texts
+    # are capped, and on a text-heavy project the timeline's labels behind the dialog fill them (22/12/2026: the
+    # dialog was taken for a popup and its Cancel pressed).
+    labels = _all_labels(candidate)
+    return "exportokbtn" in labels and bool({"exportfilenameinput", "exportfilenameinputbtn"} & labels)
+
+
+def _is_export_sheet(candidate: dict[str, Any], boxes: list[dict[str, float]]) -> bool:
+    """The Export dialog itself, on any page (settings, progress, finished): CapCut puts an "ExportDialog" element
+    over the whole sheet. Its box lags a little when the page changes; a popup on top of it has another size."""
+    return candidate["role"] in ("AXSheet", "AXDialog") and any(
+        all(abs(candidate[k] - b[k]) <= 40 for k in ("x", "y", "w", "h")) for b in boxes)
+
+
+def _is_export_finished(candidate: dict[str, Any]) -> bool:
+    return "publish_pc_btn" in _all_labels(candidate)
+
+
+def _all_labels(candidate: dict[str, Any]) -> set[str]:
+    values = [*(candidate.get("all_texts") or candidate["texts"]), *(b["label"] for b in candidate["buttons"])]
+    return {str(v).strip().casefold() for v in values if v}
+
+
+def _may_pass(popup: dict[str, Any]) -> bool:
+    """An untitled window with nothing of its own to answer (empty, or only the editor's controls behind it):
+    CapCut draws such panels for a few seconds while a project loads."""
+    return (popup["role"] == "AXWindow" and not popup["title"]
+            and all(_BEHIND_POPUP_RE.match(b["label"]) for b in popup.get("buttons") or [] if b["label"])
+            and not any(b.get("safe_priority") is not None for b in popup.get("buttons") or [])
+            and all(_BEHIND_POPUP_RE.match(t) for t in popup.get("texts") or []))
 
 
 def _is_export_title(title: str) -> bool:
@@ -631,6 +657,7 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
             })
 
     raw_texts: list[dict[str, Any]] = []
+    export_boxes: list[dict[str, float]] = []
     try:
         t_items = ax("axstatictext", 20)
     except UIError:
@@ -644,6 +671,8 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
         tx, ty = float(e.get("x") or 0), float(e.get("y") or 0)
         txt = str(e.get("value") or e.get("title") or e.get("desc") or "").strip()
         if txt:
+            if txt == "ExportDialog":
+                export_boxes.append({"x": tx, "y": ty, "w": tw, "h": th})
             raw_texts.append({"text": txt[:120], "cx": tx + tw / 2, "cy": ty + th / 2})
 
     def _owner_index(cx: float, cy: float) -> int | None:
@@ -659,13 +688,17 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
 
     for c in candidates:
         c["texts"] = []
+        c["all_texts"] = []
         c["buttons"] = []
         c["sig"] = _popup_sig(c["role"], c["title"], c["x"], c["y"], c["w"], c["h"])
 
     seen_texts_per_cand: dict[int, set[str]] = {i: set() for i in range(len(candidates))}
     for t in raw_texts:
         idx = _owner_index(t["cx"], t["cy"])
-        if idx is None or len(candidates[idx]["texts"]) >= 12:
+        if idx is None:
+            continue
+        candidates[idx]["all_texts"].append(t["text"])
+        if len(candidates[idx]["texts"]) >= 12:
             continue
         if t["text"] not in seen_texts_per_cand[idx]:
             seen_texts_per_cand[idx].add(t["text"])
@@ -684,7 +717,9 @@ def inspect_popups(allow_export: bool = False) -> list[dict[str, Any]]:
         if (c["title"] or c["texts"] or c["buttons"] or (c["w"] >= 240 and c["h"] >= 120))
         and not (not _is_known_popup_title(c["title"]) and _is_loading_overlay(c))
         and not _is_player_overlay(c)
-        and (allow_export or not _is_export_settings(c))
+        # A finished Export dialog left open does block the editor, so it stays listed (its Close button is safe).
+        and (allow_export or _is_export_finished(c)
+             or not (_is_export_settings(c) or _is_export_sheet(c, export_boxes)))
     ]
     if not candidates:
         return []
@@ -720,7 +755,8 @@ def _popup_top(popups: list[dict[str, Any]]) -> dict[str, Any]:
     return min(popups, key=lambda p: (p["role"] not in ("AXSheet", "AXDialog"), p["w"] * p["h"]))
 
 
-_BEHIND_POPUP_RE = re.compile(r"^(player|automation)", re.IGNORECASE)
+_BEHIND_POPUP_RE = re.compile(r"^(player|automation|project_config_)", re.IGNORECASE)
+_PASSING_WAIT_S = 12.0  # how long recover_popups lets a panel of _may_pass go away by itself
 
 
 def _escape_supported(popup: dict[str, Any]) -> bool:
@@ -796,10 +832,16 @@ def dismiss_popups_detailed(
 
 
 def recover_popups(stage: str, automatic: bool = True, max_rounds: int = 2) -> list[str]:
-    report = dismiss_popups_detailed(max_rounds=max_rounds, dry_run=not automatic)
-    if report["still_open"]:
-        raise PopupBlocked(stage, report["still_open"])
-    return _dismissed_labels(report)
+    deadline = time.monotonic() + _PASSING_WAIT_S
+    labels: list[str] = []
+    while True:
+        report = dismiss_popups_detailed(max_rounds=max_rounds, dry_run=not automatic)
+        labels.extend(_dismissed_labels(report))
+        if not report["still_open"]:
+            return list(dict.fromkeys(labels))
+        if time.monotonic() >= deadline or not all(_may_pass(p) for p in inspect_popups()):
+            raise PopupBlocked(stage, report["still_open"])
+        time.sleep(0.5)
 
 
 def dismiss_popups(max_rounds: int = 3, allow_export: bool = False) -> list[str]:
@@ -1560,7 +1602,9 @@ def export_open_project(settings: dict[str, str], temp_name: str, timeout: float
             return {"file": target, "seconds": round(time.time() - t0, 1), "unchanged_settings": skipped}
         if gone or time.time() - last_popup_check >= 4.0:
             last_popup_check = time.time()
-            recover_popups("render export", automatic=dismiss_popups_on_stuck)
+            # The render can finish between the two reads: that page is ours to close, above, not a popup.
+            if any(not _is_export_finished(p) for p in inspect_popups()):
+                recover_popups("render export", automatic=dismiss_popups_on_stuck)
         # A busy CapCut (heavy 4K render, muxing near the end) can answer the accessibility read with a partial
         # tree, so the dialog seems to vanish for a moment (27/11/2026, at 94 %). Only call it closed when it is
         # missing several reads in a row AND no "Export-<name>" window is on screen (the window list does not
