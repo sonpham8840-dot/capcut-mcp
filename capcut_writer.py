@@ -317,7 +317,8 @@ def set_scale(seg: dict[str, Any], scale: float | None, scale_x: float | None, s
         raise WriteError("scale, scale_x and scale_y must be > 0.")
     seg.setdefault("clip", {})["scale"] = {"x": sx, "y": sy}
     if abs(sx - sy) < 1e-9 and scale_x is None and scale_y is None:
-        seg["uniform_scale"] = {"on": True, "value": sx}
+        # always 1.0 as CapCut writes it: another value divides Y of a clip with scale keyframes (22/12/2026)
+        seg["uniform_scale"] = {"on": True, "value": 1.0}
     else:
         seg["uniform_scale"] = {"on": False, "value": 1.0}  # what CapCut writes with Uniform scale off
 
@@ -745,7 +746,18 @@ def ensure_closed(folder: Path | None = None) -> None:
 
 # ---------------------------------------------------------------- media probe
 
+def _stream_rotation(stream: dict[str, Any]) -> int:
+    rot = (stream.get("tags") or {}).get("rotate")
+    for sd in stream.get("side_data_list") or []:
+        rot = sd.get("rotation", rot)
+    try:
+        return int(float(rot or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def probe(path: str) -> dict[str, Any]:
+    """Kind, duration (us) and size of a media file. The size is the one shown (rotation flag applied)."""
     p = Path(path).expanduser()
     if not p.is_file():
         raise WriteError(f"File not found: {p}")
@@ -755,7 +767,8 @@ def probe(path: str) -> dict[str, Any]:
         kind = None
     r = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
-         "format=duration:stream=codec_type,width,height", "-of", "json", str(p)],
+         "format=duration:stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate",
+         "-of", "json", str(p)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if r.returncode != 0:
@@ -769,12 +782,17 @@ def probe(path: str) -> dict[str, Any]:
         kind = "video" if v else ("audio" if has_audio else None)
     if kind is None:
         raise WriteError(f"{p.name} has no video or audio stream.")
+    w, h = (int(v["width"]), int(v["height"])) if v else (0, 0)
+    turned = bool(v) and _stream_rotation(v) % 180 != 0
+    if turned:  # filmed upright, stored sideways: CapCut writes the size as shown (2160x3840)
+        w, h = h, w
     return {
         "path": str(p),
         "kind": kind,
         "duration_us": PHOTO_DURATION if kind == "photo" else int(round(dur * US)),
-        "width": int(v["width"]) if v else 0,
-        "height": int(v["height"]) if v else 0,
+        "width": w,
+        "height": h,
+        "turned": turned,
         "has_audio": has_audio,
     }
 
@@ -1556,7 +1574,10 @@ class Draft:
                     sx = (seg.get("clip") or {}).get("scale") or {}
                     if sx and "x" in sx and "y" not in sx:
                         sx["y"] = sx["x"]
-                if k == "scale" and (seg.get("uniform_scale") or {}).get("on") is False:
+                uniform = seg.get("uniform_scale") or {}
+                if k == "scale" and uniform.get("on"):
+                    uniform["value"] = 1.0  # drafts written before 22/12/2026 hold the scale here
+                if k == "scale" and uniform.get("on") is False:
                     want.setdefault("KFTypeScaleY", {})[when] = float(kf[k])  # non-uniform clip: scale both axes
                 want.setdefault(prop, {})[when] = float(kf[k])
         existing = {} if replace else {c["property_type"]: c for c in seg.get("common_keyframes") or []}
@@ -2391,6 +2412,19 @@ class Draft:
         refs.insert(min(2, len(refs)), m["id"])
         return {"segment_id": segment_id, "chroma_key": m["color"][:7], "intensity": intensity}
 
+    def _fix_turned_size(self, mat: dict[str, Any]) -> None:
+        """Drafts written before 22/12/2026 hold the coded size (3840x2160) of a clip filmed upright; CapCut
+        stores the shown one (2160x3840). Correct it, so proportions are computed on the picture as seen."""
+        path = _resolve_draft_path(self.folder, mat.get("path") or "")
+        if mat.get("type") != "video" or not path or not Path(path).is_file():
+            return
+        try:
+            info = probe(path)
+        except WriteError:
+            return
+        if info["turned"] and (mat.get("width"), mat.get("height")) == (info["height"], info["width"]):
+            mat["width"], mat["height"] = info["width"], info["height"]
+
     def set_clip_crop(
         self,
         segment_id: str,
@@ -2407,6 +2441,7 @@ class Draft:
         """Crop as fractions of the source frame (0..1, from left/top), or by preset aspect_ratio + center + zoom,
         and optionally apply inscribed clip rotation. Stores corners on the media material (crop_ratio 'free')."""
         seg, mat = self._video_seg(segment_id, "Crop")
+        self._fix_turned_size(mat)
         w, h = float(mat.get("width") or 0), float(mat.get("height") or 0)
         src_ar = (w / h) if (w > 0 and h > 0) else (16.0 / 9.0)
 

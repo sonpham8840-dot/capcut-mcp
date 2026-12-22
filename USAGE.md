@@ -888,3 +888,7 @@ Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed
 - **`check=false`:** chỉ đọc trạng thái: `running_commit`, `restarted {at, why, count}`, `next_check`.
 - **Lưu ý:** server khởi động lại thì mất bộ nhớ đệm trong RAM (chỉ mục tài nguyên được dựng lại khi cần). Khoá giao diện CapCut nằm trong file nên không bị ảnh hưởng.
 
+## Clip quay dọc và keyframe scale (22/12/2026)
+
+- `capcut_set_clip_crop` tính `aspect_ratio`, `left/top/right/bottom`, `center_x/y` theo khung hình **như khi xem**, kể cả clip lưu ngang kèm cờ xoay 90 độ. Không cần tự tính 4 cạnh cho clip dọc nữa.
+- Keyframe `scale` dùng được trên clip có scale bất kỳ. Draft cũ do MCP dựng trước ngày này mà bị bẹp: gọi lại `capcut_add_keyframes` với keyframe `scale` trên clip đó.
