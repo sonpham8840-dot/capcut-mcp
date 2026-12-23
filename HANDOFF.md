@@ -4,7 +4,7 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 
 ## Trạng thái hiện tại
 - MCP đăng ký ở `~/.claude.json` → `mcpServers.capcut` (`uv run --quiet --script ~/tools/capcut-mcp/server.py`). Cấu hình này nằm trên máy, không theo tài khoản.
-- **152 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
+- **153 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
 - Không có việc nào đang làm dở. CapCut đang đóng; không còn draft test `zz_*` nào (đã chuyển vào Thùng rác).
 
 ## Đa nền tảng: một nhánh `main` cho cả macOS và Windows
@@ -206,3 +206,12 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - **Clip quay dọc (cờ xoay ±90):** `probe()` trả kích thước như khi xem (2160x3840), giống CapCut ghi. `set_clip_crop` tự sửa material cũ còn ghi 3840x2160. Crop tính theo khung hình như khi xem.
 - **`uniform_scale.value` luôn là 1.0:** CapCut 10.0.7 chia chiều Y của clip có keyframe scale cho giá trị này; MCP từng ghi bằng scale nên hình bị bẹp. `capcut_add_keyframes` sửa luôn clip cũ khi thêm keyframe `scale`.
 - Đã thử trên CapCut 10.0.7-beta1: lưới preview 14 khung (xoay ±90, crop, scale 3.16), xuất 1080P / 4K draft 54 text, chuyển qua lại project nặng, selfcheck 12/12. Windows: phần `capcut_writer.py` dùng chung, chưa thử trên CapCut Windows.
+
+## Soát sau khi chỉnh tay, giữ chuyển cảnh, xuất tiếp phần lỗi (23/12/2026, 153 tool)
+
+- **`capcut_review_edits` (`capcut_review.review_edits`):** so bản hiện tại với bản MCP ghi gần nhất trước khi người dùng chỉnh tay. Báo `black_gap`, `overlay_only`, `black_tail`, `transition_lost` (`cut_moved` / `cut_still_there`), `leftover_sound`, `sound_off`, `leftover_layer`, `layer_off`. Mỗi SFX được gắn với một "chủ" trong bản cũ: chữ bắt đầu cùng lúc (±0,05 s), rồi chuyển cảnh nằm trong tiếng, rồi chữ / overlay / điểm cắt.
+- **Bản mốc:** `backups/<draft>/written_<timeline id>.json` = nội dung MCP vừa ghi (backup thường là trạng thái TRƯỚC khi ghi). Lần ghi sau, nếu file trên đĩa khác bản này (`edit_signature`) thì bản cũ được giữ thành `before_hand_<timeline id>.json`. CapCut mở rồi lưu lại mà không ai sửa thì chữ ký không đổi (đã thử trên draft 63 đoạn).
+- **Chuyển cảnh trong `capcut_batch`:** `hold_transitions` / `settle_transitions` chỉ kiểm tra một lần sau op cuối. Trước đây dời lần lượt từng clip làm rơi chuyển cảnh dù cuối cùng các clip vẫn liền nhau. Gọi lẻ `capcut_update_segment` vẫn bỏ ngay như cũ, kèm gợi ý dùng batch.
+- **`capcut_export_parts` làm tiếp:** `parts.json` trong thư mục phần ghi khoá (timeline + file media + thông số xuất) và các phần đã xong; gọi lại cùng tham số thì dùng lại (`reused: true`). Draft tạm `zz_part*` của lần dở được đưa vào Thùng rác ở lần chạy sau. Xong hết thì xoá `parts.json`.
+- **Vòng chờ render (`_blocking_render`):** trang "xong" cộng khung tạm của CapCut cùng hiện không còn bị báo `CAPCUT_POPUP_BLOCKED`.
+- Đã thử trên CapCut 10.0.7-beta1: dời 4 clip có Cross Fade rồi mở / lưu, xuất 3 phần có ngắt giả ở phần 2, xuất 3 lần bản sao một project 63 đoạn. Tình huống trùng lúc của vòng chờ render chỉ thử được bằng dữ liệu ghi lại. Windows: chưa thử trên CapCut Windows.

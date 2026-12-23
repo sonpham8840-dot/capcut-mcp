@@ -815,6 +815,9 @@ Khi timeline hoặc kho Media không đọc được, `capcut_find_source` tìm 
 
 - `capcut_list_markers(draft, timeline)` đọc marker theo tab. `capcut_edit_marker(draft, action="add", time_s=23, title="Che biển số", timeline="V2")` tạo marker CapCut. Dùng `action="update"` hoặc `"delete"` cùng `marker_id` để sửa hoặc xoá. Thời gian làm tròn theo khung hình. Khi sửa tab phụ, đường dẫn bản sao lưu nằm ở `timeline_backup`.
 - `capcut_check_render(path, width=1080, height=1920, fps=30, duration_s=30)` giải mã file xuất và báo đoạn đen, đoạn âm lượng dưới -50 dB, mức đỉnh mẫu gần 0 dBFS và thông số lệch kỳ vọng. Mặc định báo từ 0,5 giây hình đen và 1 giây im tiếng. Có thể chỉnh `black_s` và `silence_s`.
+- `capcut_review_edits(draft)`: gọi đầu tiên khi được nhờ kiểm tra lại sau khi có người chỉnh tay trong CapCut. So với bản MCP ghi trước đó và liệt kê khoảng đen, chuyển cảnh mất, SFX còn sót hoặc lệch, lớp Adjust / hiệu ứng thừa, đuôi đen do clip ẩn. Chỉ đọc. `transition_lost` có `why="cut_still_there"` có thể do người dùng cố ý bỏ: hỏi trước khi gắn lại. `before="<tên backup>"` để so với bản khác.
+- Dời nhiều clip liền nhau: gửi trong một `capcut_batch` để giữ chuyển cảnh.
+- `capcut_export_parts` bị ngắt giữa chừng: gọi lại đúng tham số cũ, các phần đã xong được dùng lại.
 - `capcut_compare_timelines(draft, before="V1", after="V2")` liệt kê đoạn thêm, xoá và sửa theo thời gian. Ghép theo ID trước, sau đó theo đường dẫn media hoặc nội dung chữ nếu chỉ xuất hiện một lần ở mỗi phía. Các đoạn có nhiều ứng viên ghép sẽ hiện là thêm hoặc xoá. Hỗ trợ phân trang qua `offset` và `limit`.
 
 ### Duyệt theo marker và QC tự động sau xuất

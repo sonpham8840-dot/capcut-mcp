@@ -437,6 +437,12 @@ def _may_pass(popup: dict[str, Any]) -> bool:
             and all(_BEHIND_POPUP_RE.match(t) for t in popup.get("texts") or []))
 
 
+def _blocking_render(popups: list[dict[str, Any]]) -> bool:
+    """Whether one of these windows can stop a render. The finished page is closed by the render loop, and a panel
+    CapCut draws for a few seconds needs no answer; the two can be up together (23/12/2026)."""
+    return any(not (_is_export_finished(p) or _may_pass(p)) for p in popups)
+
+
 def _is_export_title(title: str) -> bool:
     return title.startswith("Export-")
 
@@ -1602,9 +1608,13 @@ def export_open_project(settings: dict[str, str], temp_name: str, timeout: float
             return {"file": target, "seconds": round(time.time() - t0, 1), "unchanged_settings": skipped}
         if gone or time.time() - last_popup_check >= 4.0:
             last_popup_check = time.time()
-            # The render can finish between the two reads: that page is ours to close, above, not a popup.
-            if any(not _is_export_finished(p) for p in inspect_popups()):
-                recover_popups("render export", automatic=dismiss_popups_on_stuck)
+            if _blocking_render(inspect_popups()):
+                try:
+                    recover_popups("render export", automatic=dismiss_popups_on_stuck)
+                except PopupBlocked:
+                    # the render can finish while the popup is being handled
+                    if _blocking_render(inspect_popups()):
+                        raise
         # A busy CapCut (heavy 4K render, muxing near the end) can answer the accessibility read with a partial
         # tree, so the dialog seems to vanish for a moment (27/11/2026, at 94 %). Only call it closed when it is
         # missing several reads in a row AND no "Export-<name>" window is on screen (the window list does not
