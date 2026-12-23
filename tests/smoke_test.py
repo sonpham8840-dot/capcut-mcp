@@ -28,11 +28,11 @@ MAIN_JSON = "draft_content.json" if WINDOWS else "draft_info.json"  # the file C
 
 # Tools every platform must offer (the shared set from server.py). A tool added to server.py that cannot run on
 # one platform must be listed in that platform's skip list on purpose, not go missing by accident.
-SHARED_MIN = 152
+SHARED_MIN = 153
 MUST_HAVE = [
     "capcut_list_drafts", "capcut_get_draft", "capcut_list_segments", "capcut_batch", "capcut_create_draft",
     "capcut_restore_backup", "capcut_open_project", "capcut_preview_frame", "capcut_preview_grid", "capcut_export",
-    "capcut_export_parts", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch", "capcut_ui_status",
+    "capcut_export_parts", "capcut_review_edits", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch", "capcut_ui_status",
     "capcut_ui_selfcheck", "capcut_mcp_update", "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions",
     "capcut_find_takes",
     "capcut_track_object", "capcut_freeze_frame",
@@ -132,7 +132,101 @@ def check_popup_rules() -> None:
     assert cui._may_pass(panel) and cui._may_pass(win("AXWindow", [], []))
     for real in (link, question):
         assert not (cui._is_export_settings(real) or cui._is_export_finished(real) or cui._may_pass(real)), real
+    done_page = win("AXSheet", clips, ["automationopenFolderBtn", "publish_pc_btn", "automationcloseBtn"])
+    assert not cui._blocking_render([panel, done_page]) and not cui._blocking_render([])
+    assert cui._blocking_render([panel, link]) and cui._blocking_render([question])
     print("PASS: Export dialog, render progress and loading panel are not popups")
+
+
+async def check_row_of_clips(call, root: Path, tmp_path: Path, video: Path) -> None:
+    """Moving a row of clips in one batch keeps the transitions; after hand edits, capcut_review_edits finds what
+    they left behind."""
+    name = "Test soát"
+    await call("capcut_create_draft", {"name": name, "width": 320, "height": 240, "fps": 25})
+    project = root / name / MAIN_JSON
+
+    def load() -> dict:
+        return json.loads(project.read_bytes())
+
+    def clips(data: dict) -> list:
+        return next(t for t in data["tracks"] if t["type"] == "video")["segments"]
+
+    await call("capcut_batch", {"draft": name, "ops": [
+        {"tool": "add_video", "args": {"path": str(video), "start_s": s, "duration_s": 1}} for s in (0, 1, 2)]
+        + [{"tool": "add_text", "args": {"text": "Xin chào", "start_s": 1.2, "duration_s": .6, "font": "Arial"}}]})
+    untouched = await call("capcut_review_edits", {"draft": name}, True)
+    assert "No hand edits" in untouched["error"], untouched
+    # transitions and library sounds come from CapCut's own cache, which CI does not have: write them as CapCut does
+    data = load()
+    data["materials"].setdefault("transitions", []).append(
+        {"id": "T1", "name": "Glare", "duration": 200000, "type": "transition"})
+    clips(data)[0]["extra_material_refs"].append("T1")
+    text = next(t for t in data["tracks"] if t["type"] == "text")["segments"][0]
+    data["materials"].setdefault("audios", []).append(
+        {"id": "S1", "name": "Pop", "type": "sound", "duration": 400000, "path": str(video)})
+    sound = {"id": "POP", "material_id": "S1", "visible": True, "volume": 1.0, "speed": 1.0, "clip": None,
+             "extra_material_refs": [], "common_keyframes": [],
+             "target_timerange": {"start": text["target_timerange"]["start"], "duration": 400000},
+             "source_timerange": {"start": 0, "duration": 400000}}
+    data["tracks"].append({"id": "A1", "type": "audio", "attribute": 0, "flag": 0, "name": "", "segments": [sound]})
+    for path in (project, project.parent / "Timelines" / data["id"] / project.name):
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    ids = [s["id"] for s in clips(data)]
+    moved = await call("capcut_batch", {"draft": name, "ops": [
+        {"tool": "update_segment", "args": {"segment_id": i, "start_s": s}} for i, s in ((ids[2], 3), (ids[1], 2), (ids[0], 1))]})
+    assert "transitions_dropped_on" not in moved and "T1" in clips(load())[0]["extra_material_refs"], moved
+    broken = await call("capcut_batch", {"draft": name, "dry_run": True, "ops": [
+        {"tool": "update_segment", "args": {"segment_id": ids[0], "start_s": 0}}]})
+    assert broken["transitions_dropped_on"] == [ids[0]], broken
+    await call("capcut_batch", {"draft": name, "ops": [
+        {"tool": "update_segment", "args": {"segment_id": i, "start_s": s}} for i, s in zip(ids, (0, 1, 2))]})
+
+    # by hand: middle clip trimmed by 0.4 s, the text deleted, the transition gone, something hidden at the end
+    data = load()
+    row = clips(data)
+    row[1]["target_timerange"]["duration"] -= 400000
+    row[0]["extra_material_refs"].remove("T1")
+    row[2]["visible"] = False
+    data["tracks"] = [t for t in data["tracks"] if t["type"] != "text"]
+    project.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    review = await call("capcut_review_edits", {"draft": name})
+    assert review["compared_with"].startswith("last version written"), review
+    found = {i["type"]: i for i in review["issues"]}
+    assert set(found) == {"black_tail", "transition_lost", "leftover_sound"}, review
+    assert found["transition_lost"]["why"] == "cut_still_there" and found["black_tail"]["start_s"] == 1.6, review
+    # the next write must not lose the version from before the hand edit
+    await call("capcut_update_segment", {"draft": name, "segment_id": "POP", "volume": .5})
+    again = await call("capcut_review_edits", {"draft": name})
+    assert again["compared_with"].startswith("version before the last hand"), again
+    assert {i["type"] for i in again["issues"]} == set(found), again
+    print("PASS: clips moved in a batch keep transitions, review of hand edits")
+
+
+def check_parts_state(tmp_path: Path) -> None:
+    """An export in parts goes on from the finished parts, unless the project or a file changed."""
+    sys.path.insert(0, str(REPO))
+    import capcut_exportplan as cxp
+
+    class Project:
+        materials = {"videos": [{"id": "m", "path": str(tmp_path / "media.mp4")}]}
+        data = {"tracks": [], "materials": materials, "canvas_config": {}, "fps": 25, "update_time": 1}
+
+    (tmp_path / "media.mp4").write_bytes(b"a")
+    (tmp_path / "part1.mp4").write_bytes(b"12345")
+    part = {"part": 1, "start_s": 0.0, "end_s": 2.5}
+    key = cxp.parts_key(Project, ["4K", 25])
+    cxp.save_parts(tmp_path, {"key": key, "done": {"1": {**part, "file": str(tmp_path / "part1.mp4"), "size": 5}}})
+    state = cxp.load_parts(tmp_path)
+    assert cxp.finished_part(state, key, part)
+    assert not cxp.finished_part(state, key, {**part, "end_s": 3.0}) and not cxp.finished_part(state, key, {**part, "part": 2})
+    Project.data["update_time"] = 2  # CapCut saved it again without a change
+    assert cxp.parts_key(Project, ["4K", 25]) == key != cxp.parts_key(Project, ["1080P", 25])
+    (tmp_path / "media.mp4").write_bytes(b"ab")  # re-rendered in place
+    assert cxp.parts_key(Project, ["4K", 25]) != key
+    (tmp_path / "part1.mp4").write_bytes(b"123")  # cut short
+    assert not cxp.finished_part(state, key, part) and cxp.load_parts(tmp_path / "none") == {}
+    print("PASS: finished parts of an interrupted export are reused")
 
 
 def server_command() -> tuple[str, list[str]]:
@@ -147,6 +241,7 @@ async def main() -> None:
         tmp_path = Path(tmp)
         check_mask_interpolation()
         check_popup_rules()
+        check_parts_state(tmp_path)
         root = tmp_path / "drafts"
         root.mkdir()
         make_fixture(root)
@@ -165,11 +260,11 @@ async def main() -> None:
                 assert not tools["capcut_batch"].annotations.read_only_hint
                 print(f"PASS: {sys.platform}: {len(tools)} tools registered")
 
-                async def call(name: str, arguments: dict) -> dict:
+                async def call(name: str, arguments: dict, fails: bool = False) -> dict:
                     answer = await session.call_tool(name, arguments)
                     assert not answer.is_error, (name, answer)
                     data = json.loads(answer.content[0].text)
-                    assert "error" not in data, (name, data)
+                    assert ("error" in data) == fails, (name, data)
                     return data
 
                 # reading drafts (the same code on both platforms)
@@ -247,6 +342,8 @@ async def main() -> None:
                     assert clip["clip"]["scale"] == {"x": 2.0, "y": 2.0}, clip["clip"]
                     assert clip["uniform_scale"] == {"on": True, "value": 1.0}, clip["uniform_scale"]
                     print("PASS: rotated clip size and crop, scale keyframes")
+
+                    await check_row_of_clips(call, root, tmp_path, video)
         print("PASS: smoke test")
 
 

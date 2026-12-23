@@ -2880,8 +2880,23 @@ class Draft:
         speeds = {m["id"]: m for m in self.materials.get("speeds", [])}
         return any(speeds[r].get("mode") == 1 for r in seg["extra_material_refs"] if r in speeds)
 
+    _unsettled: list[dict[str, Any]] | None = None  # tracks to check at the end of a batch; None outside one
+
+    def hold_transitions(self) -> None:
+        self._unsettled = []
+
+    def settle_transitions(self) -> list[str]:
+        """End of a batch: drop the transitions that are still broken. Returns the clips they were on."""
+        tracks, self._unsettled = self._unsettled or [], None
+        return [sid for t in tracks if any(t is x for x in self.tracks) for sid in self._drop_broken_transitions(t)]
+
     def _drop_broken_transitions(self, track: dict[str, Any]) -> list[str]:
-        """Transitions need the next clip to start exactly where this one ends; remove the ones an edit broke."""
+        """Transitions need the next clip to start exactly where this one ends; remove the ones an edit broke.
+        In a batch this waits for settle_transitions: clips moved one after the other are only apart meanwhile."""
+        if self._unsettled is not None:
+            if not any(t is track for t in self._unsettled):
+                self._unsettled.append(track)
+            return []
         trans = {m["id"] for m in self.materials.get("transitions", [])}
         segs = track["segments"]
         gone: list[str] = []
@@ -3173,7 +3188,8 @@ class Draft:
                              "scale, scale_x, scale_y, rotation, alpha, visible or a flip.")
         broken = self._drop_broken_transitions(dest) + (self._drop_broken_transitions(track) if dest is not track else [])
         if broken:
-            notes.append(f"Removed transitions that no longer sit between back-to-back clips (after {', '.join(broken)}).")
+            notes.append(f"Removed transitions that no longer sit between back-to-back clips (after {', '.join(broken)}). "
+                         "To move several clips and keep them, send the moves in one capcut_batch.")
         out = {"segment_id": segment_id, "changed": changed, "track": self.tracks.index(dest),
                "start_s": new_start / US, "duration_s": new_dur / US}
         if visible is not None:
@@ -4302,6 +4318,7 @@ class Draft:
         t = now_us()
         self.data["update_time"] = t // US
         blob = json.dumps(self.data, ensure_ascii=False, separators=(",", ":"))
+        _note_hand_edit(bdir, backup)
         tmp = self.info_path.with_suffix(".json.mcp-tmp")
         tmp.write_text(blob, encoding="utf-8")
         tmp.replace(self.info_path)
@@ -4323,8 +4340,85 @@ class Draft:
             mtmp.replace(meta_path)
             self._meta_dirty = False
         _touch_meta(self.folder, dur, t)
+        _remember_written(bdir, self.data.get("id"), blob)
         _prune_backups(bdir)
         return str(backup)
+
+
+# What this server last wrote, kept per timeline next to the backups (a backup is the state BEFORE an edit), so
+# capcut_review_edits can tell what was changed by hand in CapCut since.
+def _written_path(bdir: Path, timeline_id: Any) -> Path:
+    return bdir / f"written_{re.sub(r'[^0-9A-Za-z-]', '', str(timeline_id or 'main'))}.json"
+
+
+def _hand_path(bdir: Path, timeline_id: Any) -> Path:
+    p = _written_path(bdir, timeline_id)
+    return p.with_name("before_hand_" + p.name.removeprefix("written_"))
+
+
+def _remember_written(bdir: Path, timeline_id: Any, blob: str) -> None:
+    try:
+        bdir.mkdir(parents=True, exist_ok=True)
+        _atomic_text(_written_path(bdir, timeline_id), blob)
+    except OSError:
+        pass  # only a convenience: never fail an edit for it
+
+
+def edit_signature(data: dict[str, Any]) -> list[Any]:
+    """The timeline as an editor sees it; equal for a draft CapCut merely opened and saved again."""
+    texts = {m["id"]: m.get("content") for m in data.get("materials", {}).get("texts") or [] if isinstance(m, dict)}
+    trans = {m["id"]: m.get("name") for m in data.get("materials", {}).get("transitions") or [] if isinstance(m, dict)}
+    rows = []
+    for t in data.get("tracks") or []:
+        for s in t.get("segments") or []:
+            r = s["target_timerange"]
+            try:
+                text = json.loads(texts[s["material_id"]])["text"] if s["material_id"] in texts else None
+            except (ValueError, KeyError, TypeError):
+                text = None
+            rows.append([s["id"], round(r["start"] / 1000), round(r["duration"] / 1000),
+                         round(((s.get("source_timerange") or {}).get("start") or 0) / 1000),
+                         s.get("visible") is not False, bool(int(t.get("attribute") or 0) & 2), text,
+                         round(float(s.get("volume", 1.0)), 3),
+                         [trans[x] for x in s.get("extra_material_refs") or [] if x in trans]])
+    return sorted(rows, key=lambda x: x[0])
+
+
+def _note_hand_edit(bdir: Path, on_disk: Path) -> None:
+    """Before a write: if the draft on disk is no longer what this server last wrote, keep that version as the
+    baseline of the hand edits (the write below would otherwise replace it)."""
+    try:
+        now = json.loads(on_disk.read_text(encoding="utf-8-sig"))
+        last = _written_path(bdir, now.get("id"))
+        if last.exists() and edit_signature(json.loads(last.read_text(encoding="utf-8"))) != edit_signature(now):
+            shutil.copy2(last, _hand_path(bdir, now.get("id")))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+
+def edit_baseline(folder: Path, data: dict[str, Any], before: str | None = None) -> tuple[dict[str, Any], str]:
+    """(draft data, where it comes from) to compare the current draft with: a named backup, or the version this
+    server wrote before the hand edits."""
+    bdir = BACKUPS / folder.name
+    if before:
+        if before not in list_backups(folder.name):
+            raise WriteError(f"Backup '{before}' not found. Use capcut_restore_backup(list_only=true) for the names.")
+        return json.loads((bdir / before).read_text(encoding="utf-8-sig")), f"backup {before}"
+    now = edit_signature(data)
+    for p, what in ((_written_path(bdir, data.get("id")), "last version written by this server"),
+                    (_hand_path(bdir, data.get("id")), "version before the last hand edits")):
+        if p.exists():
+            old = json.loads(p.read_text(encoding="utf-8"))
+            if edit_signature(old) != now:
+                return old, f"{what} ({time.strftime('%d/%m/%Y %H:%M', time.localtime(p.stat().st_mtime))})"
+    if _written_path(bdir, data.get("id")).exists():
+        raise WriteError("No hand edits since this server last wrote the draft. To compare with an older version "
+                         "pass before=<backup name>.")
+    for name in list_backups(folder.name):
+        old = json.loads((bdir / name).read_text(encoding="utf-8-sig"))
+        if old.get("id") == data.get("id") and edit_signature(old) != now:
+            return old, f"backup {name} (may include edits made by this server too)"
+    raise WriteError("No earlier version to compare with; pass before=<backup name>.")
 
 
 def _prune_backups(bdir: Path, keep: int | None = None) -> None:
@@ -4569,6 +4663,9 @@ def rename_draft(folder: Path, new_name: str) -> dict[str, Any]:
     if dest != folder:
         folder.rename(dest)
         _repath(dest, str(folder), str(dest))
+        for p in [*bdir.glob("written_*.json"), *bdir.glob("before_hand_*.json")]:
+            (BACKUPS / dest.name).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, BACKUPS / dest.name / p.name)
     for e in rows:
         e.update(draft_name=new_name, draft_fold_path=_fold(dest), draft_json_file=_json_file_s(dest))
         if e.get("draft_cover"):
@@ -4668,6 +4765,7 @@ def restore_backup(folder: Path, backup_name: str | None) -> str:
     t = now_us()
     _touch_project_timeline(folder, data.get("id"), t, set_main=True)
     _touch_meta(folder, d.recompute_duration(), t)
+    _remember_written(BACKUPS / folder.name, data.get("id"), blob)
     return name
 
 

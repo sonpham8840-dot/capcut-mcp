@@ -1085,7 +1085,8 @@ def capcut_batch(draft: str, ops: list[dict[str, Any]], dry_run: bool = False) -
     filled in). "tool" may omit the "capcut_" prefix. To use a value returned by an earlier op, write the string
     "$N.key" (N = 0-based op number), e.g. {"tool": "align_text", "args": {"segment_id": "$0.segment_id",
     "horizontal": "left", "margin": 120}} after an add_text op; nested keys work too ("$2.results.0.x").
-    Track args accept names / ids as everywhere. Every tool that edits one draft can be used (53: add_*,
+    Track args accept names / ids as everywhere. Transitions are checked once, after the last op: move a row of clips
+    here and those that end up back to back keep them (transitions_dropped_on lists the rest). Every tool that edits one draft can be used (53: add_*,
     update_*, set_*, delete_segment, split_segment, align_text, name_track, import_media, auto_captions ...);
     not read tools (their data would be stale mid-batch), UI tools, export, or create / rename / duplicate /
     trash / restore. The draft must not be open in CapCut (CapCut itself may stay open on another project).
@@ -1155,6 +1156,7 @@ def _run_batch(draft: str, folder: Path, ops: list[dict[str, Any]], dry_run: boo
         return v
 
     _BATCH.update(folder=folder, d=d)
+    d.hold_transitions()
     try:
         for i, op in enumerate(ops):
             name = str((op or {}).get("tool") or "")
@@ -1181,8 +1183,10 @@ def _run_batch(draft: str, folder: Path, ops: list[dict[str, Any]], dry_run: boo
             results.append(r)
     finally:
         _BATCH.clear()
+    dropped = d.settle_transitions()
+    dropped_field = {"transitions_dropped_on": dropped} if dropped else {}
     if dry_run:
-        out = {"dry_run": True, "ops": len(results), "results": results, "written": False}
+        out = {"dry_run": True, "ops": len(results), "results": results, "written": False, **dropped_field}
         _lint_warn(out, lint_before, d.data)
         return out
     try:
@@ -1191,7 +1195,7 @@ def _run_batch(draft: str, folder: Path, ops: list[dict[str, Any]], dry_run: boo
     except cw.WriteError as e:
         return {"error": str(e), "written": False}
     out = {"ops": len(results), "results": results, "written": True, "draft": folder.name,
-           "draft_duration_s": _sec(d.data["duration"]), "backup": backup}
+           "draft_duration_s": _sec(d.data["duration"]), "backup": backup, **dropped_field}
     _lint_warn(out, lint_before, d.data)
     return out
 
@@ -5713,6 +5717,8 @@ def capcut_export_parts(
     copy of the draft trimmed to its range (zz_part_*), exported with the same settings, then joined with ffmpeg
     (video copied, sound re-encoded once) and checked against the project length. Temporary drafts go to the
     Trash. Quits CapCut between steps (switch=true if another project is open). Same naming as capcut_export.
+    If a part fails, call again with the same arguments: finished parts are reused (reused: true) as long as the
+    project, its media and the settings are unchanged.
 
     Args:
         draft: Draft name or id.
@@ -5764,17 +5770,36 @@ def capcut_export_parts(
     tmpdir.mkdir(parents=True, exist_ok=True)
     made, files, errors = [], [], []
     blocker = None
+    key = cxp.parts_key(d, [resolution, fps, fmt, codec, bitrate])
+    state = cxp.load_parts(tmpdir)
+    for name in state.get("temporary_projects") or []:  # copies an interrupted run could not clean up
+        left = folder.parent / name
+        if name.startswith("zz_part") and left.is_dir():
+            try:
+                cw.trash_draft(left)
+            except Exception as ex:  # noqa: BLE001
+                errors.append({"cleanup": name, "error": str(ex)[:120]})
+    for p in plan:
+        row = cxp.finished_part(state, key, p)
+        if row:
+            p.update(file=row["file"], exported_s=row.get("exported_s"), reused=True)
+    todo = [p for p in plan if not p.get("reused")]
+    state = {"key": key, "temporary_projects": [],
+             "done": {str(p["part"]): state["done"][str(p["part"])] for p in plan if p.get("reused")}}
+    cxp.save_parts(tmpdir, state)
     try:
-        for p in plan:
+        for p in todo:
             name = f"zz_part{p['part']}_{folder.name}"[:60]
             r = cw.duplicate_draft(folder, name)
             pf = Path(r["folder"]) if isinstance(r, dict) and r.get("folder") else folder.parent / name
             made.append(pf)
+            state["temporary_projects"].append(pf.name)
+            cxp.save_parts(tmpdir, state)
             dd = cw.Draft(pf)
             cxp.trim_to(dd, p["start_s"], p["end_s"])
             dd.save()
         timer.lap("prepare_parts_s")
-        for p, pf in zip(plan, made):
+        for p, pf in zip(todo, made):
             e = capcut_export(draft=pf.name, output_path=str(tmpdir), name=f"part{p['part']}", version=False,
                               overwrite=True, resolution=resolution, fps=fps, format=fmt, codec=codec, bitrate=bitrate,
                               switch=True, check_sources=False)
@@ -5786,7 +5811,10 @@ def capcut_export_parts(
             p["file"] = e["file"]
             p["exported_s"] = e.get("duration_s")
             p["timings"] = e.get("timings", {})
-            files.append(e["file"])
+            state["done"][str(p["part"])] = {"start_s": p["start_s"], "end_s": p["end_s"], "file": e["file"],
+                                             "size": Path(e["file"]).stat().st_size, "exported_s": e.get("duration_s")}
+            cxp.save_parts(tmpdir, state)
+        files = [p["file"] for p in plan if p.get("file")]
         timer.lap("export_parts_s")
     finally:
         if blocker is None:
@@ -5797,14 +5825,16 @@ def capcut_export_parts(
                     cw.trash_draft(pf)
                 except Exception as ex:  # noqa: BLE001
                     errors.append({"cleanup": pf.name, "error": str(ex)[:120]})
+    resume = "Call again with the same arguments: finished parts are reused, only the rest is rendered."
     if blocker is not None:
-        return {**blocker, "parts": plan, "part_files_in": str(tmpdir),
+        return {**blocker, "parts": plan, "part_files_in": str(tmpdir), "resume": resume,
                 "temporary_projects": [folder.name for folder in made], "timings": timer.report()}
     timer.lap("cleanup_parts_s")
     if len(files) != len(plan):
         return {"error": "A part failed to export; nothing was joined.", "parts": plan, "errors": errors,
-                "part_files_in": str(tmpdir)}
+                "part_files_in": str(tmpdir), "resume": resume}
     cxp.join(files, str(out))
+    (tmpdir / cxp.PARTS_STATE).unlink(missing_ok=True)  # complete: the next export starts fresh
     timer.lap("join_s")
     import shutil as _sh
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size", "-of", "json", str(out)],
@@ -6427,6 +6457,40 @@ def capcut_compare_timelines(draft: str, before: str, after: str,
                 "total": len(changes), "offset": offset, "has_more": offset + limit < len(changes),
                 "changes": changes[offset:offset + limit]}
     except (DraftError, cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_review_edits", annotations=READ_ONLY)
+def capcut_review_edits(draft: str, before: str | None = None, changes_limit: int = 40) -> dict[str, Any]:
+    """After someone edited the project by hand in CapCut: compare it with the version this server wrote before and
+    list what the edit left behind. Call it first when asked to check a project again after hand edits. Changes
+    nothing; a project open in CapCut is read as last saved.
+
+    Issues (new=false: it was already so before the hand edit):
+        black_gap: no visible video clip at all. overlay_only: a hole in the main track, only an overlay shows.
+        transition_lost: cut_moved = its cut no longer exists; cut_still_there = the two clips still meet, so it was
+            taken off on purpose or fell off while trimming. Ask before putting it back.
+        leftover_sound / sound_off: a short sound whose text, sticker, transition or cut is gone or hidden / was
+            moved while the sound stayed (off_s = how far to move the sound).
+        leftover_layer / layer_off: an adjustment, effect or filter made for one clip that is gone or hidden / no
+            longer has the clip's range.
+        black_tail: the project goes on after the last visible picture (because = the items that make it longer).
+
+    Args:
+        draft: Draft name or id.
+        before: Backup file name to compare with (capcut_restore_backup list_only=true). Default: the version this
+            server last wrote before the hand edits; for drafts not written since 23/12/2026, the last backup.
+        changes_limit: How many changes to list besides the issues (0-300).
+    """
+    try:
+        folder = _resolve(draft)
+        now = json.loads(cw.draft_file(folder).read_text(encoding="utf-8-sig"))
+        old, source = cw.edit_baseline(folder, now, before)
+        res = crev.review_edits(old, now)
+        rows = res.pop("changes")
+        n = max(0, min(int(changes_limit), 300))
+        return {"draft": folder.name, "compared_with": source, **res, "changes_total": len(rows), "changes": rows[:n]}
+    except (DraftError, cw.WriteError, OSError, ValueError, KeyError) as exc:
         return {"error": str(exc)}
 
 

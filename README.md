@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple&logoColor=white" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white" alt="Windows 10/11 x64">
-  <img src="https://img.shields.io/badge/MCP%20Tools-152-22D3EE" alt="152 MCP Tools">
+  <img src="https://img.shields.io/badge/MCP%20Tools-153-22D3EE" alt="153 MCP Tools">
   <img src="https://img.shields.io/badge/CapCut-9.9.0%20%E2%80%93%2010.0.7-818CF8" alt="CapCut 9.9.0 - 10.0.7">
 </p>
 
@@ -49,7 +49,7 @@ Once the MCP is connected, you talk to Claude or Codex in plain language, for ex
 
 | Platform | CapCut tested | Tools | Install |
 |---|---|---|---|
-| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1, 10.0.7-beta1 | 152 | [INSTALL.md](INSTALL.md) |
+| **macOS** (Apple Silicon) | 9.9.0, 9.9.7-beta1, 10.0.7-beta1 | 153 | [INSTALL.md](INSTALL.md) |
 | **Windows 10/11 x64** | 10.0.0.4298 | shared set + 7 Windows-only tools (Windows versions of the UI-driving tools) | [windows/README-WINDOWS.md](windows/README-WINDOWS.md) |
 
 Both builds share `server.py` and the `capcut_*` modules. The layer that drives the CapCut window is specific to each

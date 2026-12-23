@@ -6,6 +6,8 @@ swap could not grow. The check reads the same signals; the parts export makes ea
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -16,6 +18,7 @@ from typing import Any
 import capcut_writer as cw
 
 US = cw.US
+PARTS_STATE = "parts.json"  # in the part files' folder while an export in parts is unfinished
 RES_H = {"480P": 480, "720P": 720, "1080P": 1080, "2K": 1440, "4K": 2160, "8K": 4320}
 KBPS_GUESS = {"480P": 4000, "720P": 8000, "1080P": 20000, "2K": 35000, "4K": 60000, "8K": 120000}
 HEAVY_APPS = ("Microsoft Teams", "Microsoft Edge", "Google Chrome", "Creative Cloud", "Adobe Premiere", "After Effects",
@@ -272,6 +275,46 @@ def trim_to(d: cw.Draft, a_s: float, b_s: float) -> dict[str, Any]:
     d.recompute_duration()
     d.data.setdefault("config", {})["export_range"] = None  # the copy is the part: export all of it
     return {"kept_s": [a_s, b_s], "duration_s": round(int(d.data["duration"]) / US, 3)}
+
+
+def parts_key(d: cw.Draft, settings: list[Any]) -> str:
+    """Identity of a parts export: the timeline, its media files on disk and the export settings. The same key
+    means a part rendered earlier is still the right one."""
+    data = {k: d.data.get(k) for k in ("tracks", "materials", "canvas_config", "fps")}
+    h = hashlib.sha256(json.dumps([data, settings], sort_keys=True, ensure_ascii=False).encode())
+    paths = {m["path"] for items in d.materials.values() if isinstance(items, list)
+             for m in items if isinstance(m, dict) and isinstance(m.get("path"), str) and m["path"]}
+    for p in sorted(paths):
+        try:
+            st = os.stat(p)
+            h.update(f"{p}|{st.st_size}|{st.st_mtime_ns}".encode())
+        except OSError:
+            h.update(f"{p}|missing".encode())
+    return h.hexdigest()
+
+
+def load_parts(tmpdir: Path) -> dict[str, Any]:
+    """What an unfinished parts export left behind ({} when nothing)."""
+    try:
+        state = json.loads((tmpdir / PARTS_STATE).read_text(encoding="utf-8"))
+        return state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_parts(tmpdir: Path, state: dict[str, Any]) -> None:
+    (tmpdir / PARTS_STATE).write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+
+def finished_part(state: dict[str, Any], key: str, part: dict[str, Any]) -> dict[str, Any] | None:
+    """The part's record from the unfinished export, when its file is intact and nothing changed since."""
+    row = (state.get("done") or {}).get(str(part["part"]))
+    if state.get("key") != key or not row or [row["start_s"], row["end_s"]] != [part["start_s"], part["end_s"]]:
+        return None
+    try:
+        return row if Path(row["file"]).stat().st_size == row["size"] else None
+    except OSError:
+        return None
 
 
 def join(parts: list[str], out: str) -> dict[str, Any]:
