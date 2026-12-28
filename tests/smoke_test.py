@@ -28,14 +28,14 @@ MAIN_JSON = "draft_content.json" if WINDOWS else "draft_info.json"  # the file C
 
 # Tools every platform must offer (the shared set from server.py). A tool added to server.py that cannot run on
 # one platform must be listed in that platform's skip list on purpose, not go missing by accident.
-SHARED_MIN = 153
+SHARED_MIN = 155
 MUST_HAVE = [
     "capcut_list_drafts", "capcut_get_draft", "capcut_list_segments", "capcut_batch", "capcut_create_draft",
     "capcut_restore_backup", "capcut_open_project", "capcut_preview_frame", "capcut_preview_grid", "capcut_export",
     "capcut_export_parts", "capcut_review_edits", "capcut_quit", "capcut_dismiss_popups", "capcut_open_and_watch", "capcut_ui_status",
     "capcut_ui_selfcheck", "capcut_mcp_update", "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions",
     "capcut_find_takes",
-    "capcut_track_object", "capcut_freeze_frame",
+    "capcut_track_object", "capcut_freeze_frame", "capcut_j_cut", "capcut_hook_check",
     "capcut_safe_zone_check", "capcut_export_check", "capcut_cache_report", "capcut_validate",
     "capcut_rename_draft", "capcut_duplicate_draft", "capcut_trash_draft", "capcut_package_project",
     "capcut_import_package",
@@ -203,6 +203,170 @@ async def check_row_of_clips(call, root: Path, tmp_path: Path, video: Path) -> N
     print("PASS: clips moved in a batch keep transitions, review of hand edits")
 
 
+def make_draft(tracks: list, materials: dict | None = None):
+    """A Draft in memory, 25 fps."""
+    sys.path.insert(0, str(REPO))
+    import capcut_writer as cw
+    d = cw.Draft.__new__(cw.Draft)
+    d.folder = REPO
+    d.data = {"id": "x", "fps": 25, "canvas_config": {"width": 1080, "height": 1920}, "tracks": tracks,
+              "materials": materials or {}}
+    return d
+
+
+def make_clip(cid: str, start: float, dur: float, src: float = 0.0, **more) -> dict:
+    return {"id": cid, "material_id": "M", "target_timerange": {"start": int(start * 1e6), "duration": int(dur * 1e6)},
+            "source_timerange": {"start": int(src * 1e6), "duration": int(dur * 1e6)}, "extra_material_refs": [],
+            "clip": {"scale": {"x": 1.0, "y": 1.0}, "transform": {"x": 0.0, "y": 0.0}, "alpha": 1.0, "rotation": 0.0},
+            "uniform_scale": {"on": True, "value": 1.0}, "common_keyframes": [], "volume": 1.0, **more}
+
+
+def check_easing() -> None:
+    seg = make_clip("s", 0, 5, src=2)
+    d = make_draft([{"type": "video", "segments": [seg]}])
+    import capcut_writer as cw
+
+    def keys(prop: str) -> list:
+        kl = next(c for c in seg["common_keyframes"] if c["property_type"] == prop)["keyframe_list"]
+        return [(k["time_offset"] - 2_000_000, round(k["values"][0], 3), k["curveType"], round(k["left_control"]["x"]),
+                 round(k["right_control"]["x"])) for k in kl]
+
+    # in fast, hold, out fast; times count in the source, which starts at 2 s here
+    d.add_keyframes("s", [{"time_s": 0, "x": -2}, {"time_s": 1, "x": 0, "easing": "ease_out"}, {"time_s": 3, "x": 0},
+                          {"time_s": 4, "x": 2, "easing": "ease_in"}], "linear", False)
+    curved = [(0, -2, "FreeCurveInOut", 0, 0), (1_000_000, 0, "FreeCurveInOut", -800_000, 0),
+              (3_000_000, 0, "FreeCurveInOut", 0, 800_000), (4_000_000, 2, "FreeCurveInOut", 0, 0)]
+    assert keys("KFTypePositionX") == curved, keys("KFTypePositionX")
+    # a later call leaves the uneven curves it does not touch as they are
+    d.add_keyframes("s", [{"time_s": 5, "x": 3}], "linear", False)
+    assert keys("KFTypePositionX")[:4] == curved and keys("KFTypePositionX")[4][2] == "Line"
+    # past the target and back; doing it again adds nothing; opacity cannot go past 1
+    for _ in range(2):
+        d.add_keyframes("s", [{"time_s": 0, "scale": 0, "alpha": 0}, {"time_s": 1, "scale": 1, "alpha": 1}], "pop", False)
+    assert [k[:2] for k in keys("KFTypeScaleX")] == [(0, 0), (600_000, 1.06), (1_000_000, 1)], keys("KFTypeScaleX")
+    assert [k[:2] for k in keys("KFTypeAlpha")] == [(0, 0), (1_000_000, 1)] and keys("KFTypeAlpha")[1][3] == -800_000
+    d.add_keyframes("s", [{"time_s": 1, "rotation": 10}], "bounce", False)  # starts from the clip's own value
+    assert [k[1] for k in keys("KFTypeRotation")] == [0, 11, 9.6, 10], keys("KFTypeRotation")
+    d.add_keyframes("s", [{"time_s": 0, "y": 0}, {"time_s": 1, "y": 1}], "ease", False)
+    assert [k[2:] for k in keys("KFTypePositionY")] == [("FreeCurveInOut", 0, 400_000), ("FreeCurveInOut", -400_000, 0)]
+    for bad in ({"easing": "nope"}, {"easing": "pop", "points": [{"time_s": 0, "y": 0}, {"time_s": .1, "y": 1}]}):
+        try:
+            d.add_keyframes("s", bad.get("points") or [{"time_s": 1, "y": 0}], bad["easing"], False)
+        except cw.WriteError:
+            continue
+        raise AssertionError(bad)
+    print("PASS: keyframe easing: ease_out, ease_in, pop, bounce, per keyframe")
+
+
+def check_glossary(tmp_path: Path) -> None:
+    sys.path.insert(0, str(REPO))
+    import capcut_writer as cw
+    from capcut_glossary import Glossary
+    terms = {"cấp kết": "CapCut", "sột": "source", "mắt kết": "match cut", "lút": "LUT"}
+    g = Glossary(terms)
+    assert g.text(" Sột mở bằng Cấp\nkết, bỏ lụt  thêm lút! cấp, kết") == " Source mở bằng CapCut, bỏ lụt  thêm LUT! cấp, kết"
+    assert g.report()["glossary"]["not_heard"] == ["mắt kết"], g.report()
+    words = [{"word": w, "start": i, "end": i + 1} for i, w in enumerate(["mở", "Cấp", "kết,", "mắt", "kết"])]
+    assert g.words(words) == [{"word": "mở", "start": 0, "end": 1}, {"word": "CapCut,", "start": 1, "end": 3},
+                              {"word": "match", "start": 3, "end": 4}, {"word": "cut", "start": 4, "end": 5}]
+    assert [(w["word"], w["start"], w["end"]) for w in Glossary({"mở": "a bcd"}).words(words[:1])] == \
+        [("a", 0, .25), ("bcd", .25, 1)]
+    for bad in ({"": "x"}, {"a": " "}):
+        try:
+            Glossary(bad)
+        except cw.WriteError:
+            continue
+        raise AssertionError(bad)
+    print("PASS: glossary keeps case, punctuation, line breaks and word times")
+
+
+def check_hook() -> None:
+    mats = {"videos": [{"id": "M", "type": "video", "path": "a.mp4", "has_audio": True}]}
+    zoom = [{"property_type": "KFTypeScaleX", "keyframe_list": [
+        {"time_offset": int(t * 1e6), "values": [v]} for t, v in ((3.0, 1.0), (3.2, 1.3))]}]
+    segs = [make_clip("a", 0, 1.5), make_clip("b", 1.5, 1, src=1.5),  # b goes on where a stops: a split
+            make_clip("c", 2.5, 2.5, src=2.5, common_keyframes=zoom)]
+    d = make_draft([{"type": "video", "segments": segs}], mats)
+    import capcut_hook as chook
+    assert chook._changes(d, 5_000_000)[0] == [(0, 0, "cut")]
+    segs[2]["source_timerange"]["start"] = 0  # now a real cut at 2.5 s, and the zoom (source 3 s) is after it
+    zoom[0]["keyframe_list"][0]["time_offset"], zoom[0]["keyframe_list"][1]["time_offset"] = 1_000_000, 1_200_000
+    d.tracks.append({"type": "text", "segments": [make_clip("t", 4.2, .4)]})
+    r = chook.check(d)
+    assert [s["changes"] for s in r["seconds"]] == [[], [], ["cut"], ["zoom"], ["text"]], r["seconds"]
+    kinds = [i["type"] for i in r["issues"]]
+    assert kinds == ["nothing_changes", "nothing_changes", "text_only", "no_effect_sound"], r["issues"]
+    d.materials["audios"] = [{"id": "S", "type": "sound", "name": "Pop", "path": "pop.mp3"}]
+    d.tracks.append({"type": "audio", "segments": [make_clip(f"s{t}", t, .1, material_id="S") for t in (.5, .7, 3.0)]})
+    r = chook.check(d)
+    assert [(i["at_s"], i["again_after_s"]) for i in r["issues"] if i["type"] == "effect_repeated"] == [(3.0, 2.3)], r
+    assert "no_effect_sound" not in [i["type"] for i in r["issues"]]
+    print("PASS: hook check: cuts, splits, zooms, text, effect sounds")
+
+
+def check_broll_sounds() -> None:
+    """The whooshes of capcut_insert_broll in turn. Transitions and library sounds come from CapCut's cache, which CI
+    does not have: they are recorded instead of written."""
+    sys.path.insert(0, str(REPO))
+    import capcut_broll as cbroll
+    assert cbroll._sounds("Woosh") == [("Woosh", .24)] and cbroll._sounds(None) == []
+    clip = {"id": "M", "type": "video", "path": "mc.mp4", "has_audio": True, "has_sound_separated": True,
+            "duration": 60_000_000}
+    d = make_draft([{"type": "video", "segments": [make_clip("mc", 0, 20)]}], {"videos": [clip]})
+    played = []
+    real = cbroll.cw.probe, d.add_media, cbroll.caud.add_library_audio
+    cbroll.cw.probe = lambda path: {"kind": "video", "path": path, "duration_us": 10_000_000, "width": 1080, "height": 1920}
+    d.add_transition = lambda *a: {}
+
+    def add_media(path, start, dur, src, track, volume, *rest):
+        d.materials["videos"].append({"id": f"B{start}", "type": "video", "path": path})
+        seg = make_clip(f"broll{start}", start, dur, material_id=f"B{start}", volume=volume)
+        d.tracks[0]["segments"].append(seg)
+        return {"segment_id": seg["id"]}
+
+    d.add_media = add_media
+    cbroll.caud.add_library_audio = lambda d, name, kind, start, *a: played.append((name, round(start, 2)))
+    try:
+        cbroll.insert(d, [{"path": "b.mp4", "at_s": 2}, {"path": "b.mp4", "at_s": 8}], {},
+                      woosh=["Woosh", {"name": "Swish", "before_s": .1}, "Deep"], fill=False)
+    finally:
+        cbroll.cw.probe, _, cbroll.caud.add_library_audio = real
+    assert played == [("Woosh", 1.76), ("Swish", 3.9), ("Deep", 7.76), ("Woosh", 9.76)], played
+    print("PASS: B-roll whooshes in turn")
+
+
+async def check_j_cut(call, root: Path, tmp_path: Path, ffmpeg: str) -> None:
+    talk = tmp_path / "talk.mp4"
+    subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x240:r=25:d=6", "-f", "lavfi", "-i",
+                    "sine=d=6", "-c:v", "mpeg4", "-c:a", "aac", str(talk)], check=True)
+    name = "Test J-cut"
+    await call("capcut_create_draft", {"name": name, "width": 320, "height": 240, "fps": 25})
+    made = await call("capcut_batch", {"draft": name, "ops": [
+        {"tool": "add_video", "args": {"path": str(talk), "start_s": at, "duration_s": 1, "source_start_s": src}}
+        for at, src in ((0, 0), (1, 2), (2, 4), (3, .04))]})
+    ids = [r["segment_id"] for r in made["results"]]
+    r = await call("capcut_j_cut", {"draft": name, "segment_ids": ids})
+    assert [x["segment_id"] for x in r["j_cuts"]] == ids[1:3], r
+    assert [x["segment_id"] for x in r["skipped"]] == [ids[0], ids[3]] and "1 frame" in r["skipped"][1]["why"], r
+    data = json.loads((root / name / MAIN_JSON).read_bytes())
+    sound = {s["id"]: (i, s) for i, t in enumerate(data["tracks"]) for s in t["segments"]}
+    first, second = (sound[x["audio_segment_id"]] for x in r["j_cuts"])
+    assert first[0] != second[0], "the two voices overlap: they need two tracks"
+    assert first[1]["target_timerange"] == {"start": 920_000, "duration": 1_080_000}, first
+    assert first[1]["source_timerange"] == {"start": 1_920_000, "duration": 1_080_000}, first
+    assert sound[ids[1]][1]["target_timerange"] == {"start": 1_000_000, "duration": 1_000_000}, "the picture stays"
+    again = await call("capcut_j_cut", {"draft": name, "segment_ids": [ids[1]]}, True)
+    assert "already" in again["error"], again
+    hook = await call("capcut_hook_check", {"draft": name})
+    assert [s["changes"] for s in hook["seconds"]] == [[], ["cut"], ["cut"], ["cut"]], hook
+    srt = tmp_path / "a.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nMở cấp kết.\n", encoding="utf-8")
+    subs = await call("capcut_import_subtitles", {"draft": name, "path": str(srt), "font": "Arial",
+                                                  "glossary": {"cấp kết": "CapCut"}})
+    assert subs["first"][0]["text"] == "Mở CapCut." and subs["glossary"]["replaced"][0]["times"] == 1, subs
+    print("PASS: J-cut, hook check, subtitles with a glossary")
+
+
 def check_parts_state(tmp_path: Path) -> None:
     """An export in parts goes on from the finished parts, unless the project or a file changed."""
     sys.path.insert(0, str(REPO))
@@ -242,6 +406,10 @@ async def main() -> None:
         check_mask_interpolation()
         check_popup_rules()
         check_parts_state(tmp_path)
+        check_easing()
+        check_glossary(tmp_path)
+        check_hook()
+        check_broll_sounds()
         root = tmp_path / "drafts"
         root.mkdir()
         make_fixture(root)
@@ -344,6 +512,7 @@ async def main() -> None:
                     print("PASS: rotated clip size and crop, scale keyframes")
 
                     await check_row_of_clips(call, root, tmp_path, video)
+                    await check_j_cut(call, root, tmp_path, ffmpeg)
         print("PASS: smoke test")
 
 

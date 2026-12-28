@@ -30,7 +30,7 @@ MCP server đọc và sửa draft CapCut desktop trên macOS, làm việc thẳn
 | `capcut_add_video` | Thêm video hoặc ảnh: thời điểm, độ dài, trim, track, volume, scale, x/y |
 | `capcut_add_audio` | Thêm nhạc, giọng đọc, SFX |
 | `capcut_add_text` | Thêm chữ: font theo tên (vd. Gilmer Heavy), cỡ chữ, màu, viền, vị trí, căn lề |
-| `capcut_add_keyframes` | Tạo chuyển động bằng keyframe: x, y, scale, rotation, alpha, volume; kiểu `linear` hoặc `ease` |
+| `capcut_add_keyframes` | Tạo chuyển động bằng keyframe: x, y, scale, rotation, alpha, volume; kiểu `linear`, `ease`, `ease_out`, `ease_in`, `pop`, `bounce` |
 | `capcut_list_transitions` | Liệt kê transition CapCut đã tải về máy (`refresh=true` để quét lại) |
 | `capcut_add_transition` | Đặt transition vào điểm cắt ngay sau một clip |
 | `capcut_remove_transition` | Gỡ transition sau một clip |
@@ -87,6 +87,7 @@ MCP server đọc và sửa draft CapCut desktop trên macOS, làm việc thẳn
 | `capcut_list_library_audio` | Liệt kê nhạc / SFX thư viện CapCut đã tải về máy (lấy từ các draft), xếp theo số lần dùng |
 | `capcut_add_library_audio` | Thêm SFX / nhạc thư viện vào timeline, giữ tên + danh mục như kéo từ bảng Audio |
 | `capcut_separate_audio` | Tách âm thanh khỏi video (Extract audio) thành clip audio khớp hình, video thành câm |
+| `capcut_j_cut` | J-cut: cho tiếng của clip sau vào sớm vài khung so với hình (mặc định 2) |
 | `capcut_list_voice_effects` / `capcut_set_voice_effect` | Đổi giọng (Voice changer) kèm thông số; `name=None` để gỡ |
 | `capcut_set_beats` | Đặt beat marker (chấm vàng dưới nhạc) theo thời điểm, hoặc `auto=true` tự dò nhịp trên máy |
 | `capcut_delete_segment` | Xoá một segment theo id (xoá được cả hiệu ứng, sticker, filter; track phụ rỗng tự bị bỏ) |
@@ -895,3 +896,41 @@ Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed
 
 - `capcut_set_clip_crop` tính `aspect_ratio`, `left/top/right/bottom`, `center_x/y` theo khung hình **như khi xem**, kể cả clip lưu ngang kèm cờ xoay 90 độ. Không cần tự tính 4 cạnh cho clip dọc nữa.
 - Keyframe `scale` dùng được trên clip có scale bất kỳ. Draft cũ do MCP dựng trước ngày này mà bị bẹp: gọi lại `capcut_add_keyframes` với keyframe `scale` trên clip đó.
+
+## Easing, J-cut, từ điển phụ đề, kiểm tra hook (28/12/2026)
+
+### Easing của `capcut_add_keyframes` và `capcut_add_mask_keyframes`
+
+| Kiểu | Chuyển động | Dùng khi |
+|---|---|---|
+| `linear` | Đều | Trôi chậm |
+| `ease` | Chậm hai đầu | Zoom, di chuyển trong khung |
+| `ease_out` | Nhanh đầu, chậm cuối | Vật vào khung |
+| `ease_in` | Chậm đầu, nhanh cuối | Vật ra khung |
+| `pop` | Quá đích 6% rồi về | Khung, icon, chữ bật ra (0,5–1 s) |
+| `bounce` | Quá đích 10%, lùi 4%, rồi dừng | Nảy rõ hơn |
+
+- Đặt chung cho cả lệnh, hoặc riêng từng keyframe bằng khoá `easing` (áp cho đoạn đi **đến** keyframe đó): `[{"time_s": 0, "x": -2}, {"time_s": 1, "x": 0, "easing": "ease_out"}, {"time_s": 3, "x": 0}, {"time_s": 4, "x": 2, "easing": "ease_in"}]`.
+- `pop` / `bounce` tự thêm keyframe ở giữa, cần ít nhất 0,2 s giữa hai keyframe. Độ mờ, âm lượng và feather không vượt đích được nên chạy theo `ease_out`.
+- Thêm keyframe về sau: đoạn `ease_out` / `ease_in` (và đường cong vẽ tay trong CapCut) mà lệnh không đụng tới được giữ nguyên.
+- `capcut_split_segment` tính điểm cắt theo đường thẳng: cắt clip trước rồi mới đặt easing.
+- Đã thử trong CapCut Windows 10.0.0 (`zz_dot1`, đã xoá): xuất 720p rồi đo vị trí từng khung, cả 6 kiểu lệch tối đa 0,2% quãng đường so với đường cong thiết kế. Keyframe mask dùng chung hàm nhưng chưa đo riêng.
+
+### `capcut_j_cut(draft, segment_ids, frames=2)`
+- `segment_ids` là các clip **sau** điểm cắt. Tiếng được tách ra (nếu chưa) và vào sớm `frames` khung; hình đứng yên. Hai giọng chồng nhau thì nằm ở hai track giọng.
+- Bỏ qua và báo lý do trong `skipped`: file không còn đủ khung phía trước, clip tắt tiếng, có curve tốc độ, đã J-cut rồi.
+- Phần tiếng lấy thêm là phần nằm ngay trước điểm vào của clip trong file nguồn. Với nhiều khung, kiểm tra xem có dính đuôi câu đã cắt bỏ không.
+- Đã thử trong CapCut Windows 10.0.0: hình đổi ở khung 45, tiếng clip sau bắt đầu đúng khung 43.
+
+### Từ điển phụ đề: tham số `glossary`
+- Có ở `capcut_auto_captions`, `capcut_import_subtitles`, `capcut_transcribe_folder`, `capcut_transcript_words`. Dạng `{"nghe thành": "đúng"}`, vd. `{"cấp kết": "CapCut", "lút": "LUT"}`.
+- Khớp nguyên từ, không phân biệt hoa thường, **phân biệt dấu** ("lút" không khớp "lụt"). Giữ dấu câu và thời gian từng từ, nên karaoke vẫn đúng giọng. Sửa trước khi chia dòng dài.
+- Kết quả có `glossary.replaced` (từ, số lần) và `glossary.not_heard`. Bản bóc lời lưu trong cache vẫn là bản gốc.
+
+### `capcut_hook_check(draft, until_s=5, repeat_s=5)` (`capcut_hook.py`)
+- Chỉ đọc. Liệt kê thay đổi trong từng giây đầu và báo: `nothing_changes`, `text_only`, `silent_start`, `no_effect_sound` (không có SFX nào bắt đầu trong 2 s đầu), `effect_repeated` (cùng một SFX lặp lại trong `repeat_s`; chuỗi click cách nhau dưới 0,3 s tính là một).
+- Chỉ nhìn thao tác dựng, không thấy chuyển động trong cảnh quay. Giây bị báo mà cảnh quay tự chuyển động mạnh thì có thể vẫn ổn: xem bằng `capcut_preview_grid`.
+
+### `capcut_insert_broll`: nhiều tiếng whoosh
+- `woosh` nhận cả danh sách, dùng xoay vòng theo từng cú cắt: `["Woosh", {"name": "Swish", "before_s": 0.15}]`. `before_s` là khoảng tiếng bắt đầu trước cú cắt (mặc định 0,24 s, hợp với "Woosh"); đỉnh tiếng nên rơi đúng cú cắt.
+- Mới kiểm bằng test tự động; chưa nghe trong CapCut.

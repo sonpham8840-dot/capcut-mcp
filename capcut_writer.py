@@ -305,6 +305,87 @@ MASK_KF = {
 }
 
 
+# Easing of a move between two keyframes: how far the handle after its first keyframe and the one before its second
+# reach, as a share of the time between them. CapCut's own graph presets are stored the same way: "Ease Out" is
+# (0, 0.42), read from drafts CapCut wrote. Ours reach further: a fast start and a long soft landing.
+EASE_HANDLES = {"linear": (0.0, 0.0), "ease": (0.4, 0.4), "ease_out": (0.0, 0.8), "ease_in": (0.8, 0.0)}
+# Moves that go past the target: (share of the time, share of the way) of the points added between two keyframes.
+EASE_SWINGS = {"pop": [(0.6, 1.06)], "bounce": [(0.4, 1.1), (0.7, 0.96)]}
+EASINGS = (*EASE_HANDLES, *EASE_SWINGS)
+SWING_MIN_US = 200_000  # a swing needs a few frames for each of its points
+SWING_PROPS = ("Position", "Scale", "Rotation", "Size")  # opacity, volume, feather ... just ease out
+
+
+def check_easing(name: Any) -> str:
+    if name not in EASINGS:
+        raise WriteError(f"easing must be one of {', '.join(EASINGS)}.")
+    return name
+
+
+def eased_keyframes(old: list[dict[str, Any]], points: dict[int, float], arrive: dict[int, str], easing: str,
+                    prop: str, rate: float = 1.0) -> list[dict[str, Any]]:
+    """keyframe_list of one property: the keyframes it has (old) plus points {time_offset: value}. arrive: easing of
+    the move that ends at a point, where it is not `easing`. Moves between two old keyframes get `easing` too, unless
+    their handles are uneven (ease_out, ease_in or a curve drawn in CapCut)."""
+    was = sorted(old, key=lambda k: k["time_offset"])
+    kept = {}
+    for a, b in zip(was, was[1:]):
+        gap = b["time_offset"] - a["time_offset"]
+        out, into = (a.get("right_control") or {}), (b.get("left_control") or {})
+        if gap and (abs(out.get("x", 0) + into.get("x", 0)) > gap * 0.01 or out.get("y") or into.get("y")):
+            kept[a["time_offset"], b["time_offset"]] = (out, into, b.get("graphID") or "")
+    pts = {k["time_offset"]: k["values"][0] for k in was}
+    pts.update(points)
+    kind: dict[int, str] = {}  # end of a move -> its easing, where a swing was split into several moves
+    for b in sorted(points):
+        how = arrive.get(b, easing)
+        given = [t for t in points if t < b]
+        a = max(given) if given else max((t for t in pts if t < b), default=None)
+        if how not in EASE_SWINGS or a is None:
+            continue
+        v0, v1 = pts[a], pts[b]
+        if v0 == v1 or not any(p in prop for p in SWING_PROPS):
+            kind[b] = "ease_out"
+            continue
+        if (b - a) / (rate or 1.0) < SWING_MIN_US:
+            raise WriteError(f"easing '{how}' needs at least {SWING_MIN_US / US:g} s between two keyframes; "
+                             "use ease_out for a shorter move.")
+        for t in [t for t in pts if a < t < b]:
+            del pts[t]  # points of an earlier swing here
+        for i, (share, way) in enumerate(EASE_SWINGS[how]):
+            t, v = a + int(round((b - a) * share)), v0 + (v1 - v0) * way
+            pts[t] = max(0.0, v) if "Scale" in prop or "Size" in prop else v
+            kind[t] = "ease" if i else "ease_out"
+        kind[b] = "ease"
+    times = sorted(pts)
+    moves = []  # one per gap: (handle after its first key, handle before its second, graph id, straight?)
+    for a, b in zip(times, times[1:]):
+        if (a, b) in kept and a not in points and b not in points:
+            moves.append((*kept[a, b], False))
+            continue
+        how = kind.get(b) or arrive.get(b, easing)
+        after, before = EASE_HANDLES["ease_out" if how in EASE_SWINGS else how]
+        gap = b - a
+        moves.append(({"x": gap * after, "y": 0.0}, {"x": -gap * before, "y": 0.0}, "", how == "linear"))
+    none = {"x": 0.0, "y": 0.0}
+    klist = []
+    for i, t in enumerate(times):
+        left = moves[i - 1] if i else None
+        right = moves[i] if i < len(moves) else None
+        near = [m[3] for m in (left, right) if m] or [easing == "linear"]
+        klist.append({
+            "id": new_id(),
+            "curveType": "Line" if all(near) else "FreeCurveInOut",
+            "time_offset": t,
+            "left_control": dict(left[1] if left else none),
+            "right_control": dict(right[0] if right else none),
+            "values": [pts[t]],
+            "string_value": "",
+            "graphID": left[2] if left else "",
+        })
+    return klist
+
+
 def set_scale(seg: dict[str, Any], scale: float | None, scale_x: float | None, scale_y: float | None,
               current: dict[str, float] | None = None) -> None:
     """Write clip scale like CapCut: equal X/Y -> Uniform scale on; different X/Y -> Uniform scale off."""
@@ -1546,8 +1627,7 @@ class Draft:
         allowed = KF_BY_TRACK.get(track["type"])
         if not allowed:
             raise WriteError(f"Keyframes are not supported on '{track['type']}' tracks.")
-        if easing not in ("linear", "ease"):
-            raise WriteError("easing must be 'linear' or 'ease'.")
+        check_easing(easing)
         dur = seg["target_timerange"]["duration"]
         # CapCut times a clip's keyframes in SOURCE time: time_offset = source start + segment time * speed
         # (checked in CapCut 9.8 on trimmed 1x and 2x clips). Text/sticker/effect segments have no source
@@ -1555,13 +1635,15 @@ class Draft:
         base, rate = self._kf_base_rate(seg)
         # collect (property -> {time_offset_us: value})
         want: dict[str, dict[int, float]] = {}
+        arrive: dict[int, str] = {}  # easing of the move that ends at this time
         for kf in keyframes:
             if "time_s" not in kf:
                 raise WriteError("Each keyframe needs time_s (seconds from the start of the segment).")
             t_us = int(round(float(kf["time_s"]) * US))
             if not 0 <= t_us <= dur:
                 raise WriteError(f"time_s {kf['time_s']} is outside the segment (0..{dur / US:.3f}s).")
-            keys = [k for k in kf if k != "time_s"]
+            keys = [k for k in kf if k not in ("time_s", "easing")]
+            how = check_easing(kf.get("easing") or easing)
             if not keys:
                 raise WriteError(f"Keyframe at {kf['time_s']}s sets nothing; give x, y, scale, rotation, alpha or volume.")
             for k in keys:
@@ -1569,6 +1651,7 @@ class Draft:
                     raise WriteError(f"'{k}' cannot be keyframed on a {track['type']} segment. Allowed: {', '.join(allowed)}.")
                 prop = "KFTypeGlobalAlpha" if (k == "alpha" and track["type"] == "text") else KF_PROPS[k]
                 when = base + int(round(t_us * rate))
+                arrive[when] = how
                 if k in ("scale_x", "scale_y"):
                     seg["uniform_scale"] = {"on": False, "value": 1.0}  # separate X/Y needs Uniform scale off
                     sx = (seg.get("clip") or {}).get("scale") or {}
@@ -1583,28 +1666,11 @@ class Draft:
         existing = {} if replace else {c["property_type"]: c for c in seg.get("common_keyframes") or []}
         for prop, points in want.items():
             curve = existing.get(prop) or {"id": new_id(), "material_id": "", "property_type": prop, "keyframe_list": []}
-            pts = {k["time_offset"]: k["values"][0] for k in curve["keyframe_list"]}
-            pts.update(points)
-            if len(pts) == 1 and base not in pts:
+            old = curve["keyframe_list"]
+            if len({k["time_offset"] for k in old} | set(points)) == 1 and base not in points:
                 # a lone keyframe after 0 would just hold one value: start from the clip's current value
-                pts[base] = self._static_value(seg, prop)
-            times = sorted(pts)
-            klist = []
-            for i, tt in enumerate(times):
-                left = (times[i] - times[i - 1]) if i > 0 else 0
-                right = (times[i + 1] - times[i]) if i + 1 < len(times) else 0
-                ease = easing == "ease"
-                klist.append({
-                    "id": new_id(),
-                    "curveType": "FreeCurveInOut" if ease else "Line",
-                    "time_offset": tt,
-                    "left_control": {"x": -left * 0.4 if ease else 0.0, "y": 0.0},
-                    "right_control": {"x": right * 0.4 if ease else 0.0, "y": 0.0},
-                    "values": [pts[tt]],
-                    "string_value": "",
-                    "graphID": "",
-                })
-            curve["keyframe_list"] = klist
+                points = {base: self._static_value(seg, prop), **points}
+            curve["keyframe_list"] = eased_keyframes(old, points, arrive, easing, prop, rate)
             existing[prop] = curve
         seg["common_keyframes"] = list(existing.values())
         return {"segment_id": segment_id,
@@ -1614,8 +1680,7 @@ class Draft:
                            replace: bool) -> dict[str, Any]:
         """Animate the clip's (or adjustment layer's) mask. Values use the same units as capcut_set_clip_mask."""
         track, seg, _ = self.find_segment(segment_id)
-        if easing not in ("linear", "ease"):
-            raise WriteError("easing must be 'linear' or 'ease'.")
+        check_easing(easing)
         if track["type"] == "effect":
             effect = next((m for m in self.materials.get("video_effects", [])
                            if m["id"] == seg["material_id"]), {})
@@ -1637,13 +1702,15 @@ class Draft:
         # clips: keyframes in SOURCE time (source start + t * speed); adjustment layers: plain segment time
         base, rate = self._kf_base_rate(seg)
         want: dict[str, dict[int, float]] = {}
+        arrive: dict[int, str] = {}  # easing of the move that ends at this time
         for kf in keyframes:
             if "time_s" not in kf:
                 raise WriteError("Each mask keyframe needs time_s (seconds from the start of the segment).")
             t_us = int(round(float(kf["time_s"]) * US))
             if not 0 <= t_us <= dur:
                 raise WriteError(f"time_s {kf['time_s']} is outside the segment (0..{dur / US:.3f}s).")
-            keys = [k for k in kf if k != "time_s"]
+            keys = [k for k in kf if k not in ("time_s", "easing")]
+            how = check_easing(kf.get("easing") or easing)
             if not keys:
                 raise WriteError(f"Mask keyframe at {kf['time_s']}s sets nothing; give x, y, width, height, "
                                  "rotation, feather or round_corner.")
@@ -1654,7 +1721,9 @@ class Draft:
                 v = float(kf[k])
                 if k in ("feather", "round_corner") and not 0 <= v <= 100:
                     raise WriteError(f"{k} must be 0..100.")
-                want.setdefault(prop, {})[base + int(round(t_us * rate))] = v / scale
+                when = base + int(round(t_us * rate))
+                arrive[when] = how
+                want.setdefault(prop, {})[when] = v / scale
         kept = [c for c in seg.get("common_keyframes") or []
                 if not (replace and c["property_type"].startswith("KFTypeCommonMask"))]
         existing = {c["property_type"]: c for c in kept}
@@ -1666,21 +1735,10 @@ class Draft:
             curve = existing.get(prop) or {"id": new_id(), "material_id": mask.get("constant_material_id", ""),
                                            "property_type": prop, "keyframe_list": []}
             curve["material_id"] = mask.get("constant_material_id", "")
-            pts = {k["time_offset"]: k["values"][0] for k in curve["keyframe_list"]}
-            pts.update(points)
-            if len(pts) == 1 and base not in pts:  # lone later keyframe: start from the mask's current value
-                pts[base] = float(static[prop])
-            times = sorted(pts)
-            klist = []
-            for i, tt in enumerate(times):
-                left = (times[i] - times[i - 1]) if i > 0 else 0
-                right = (times[i + 1] - times[i]) if i + 1 < len(times) else 0
-                ease = easing == "ease"
-                klist.append({"id": new_id(), "curveType": "FreeCurveInOut" if ease else "Line", "time_offset": tt,
-                              "left_control": {"x": -left * 0.4 if ease else 0.0, "y": 0.0},
-                              "right_control": {"x": right * 0.4 if ease else 0.0, "y": 0.0},
-                              "values": [pts[tt]], "string_value": "", "graphID": ""})
-            curve["keyframe_list"] = klist
+            old = curve["keyframe_list"]
+            if len({k["time_offset"] for k in old} | set(points)) == 1 and base not in points:
+                points = {base: float(static[prop]), **points}  # lone later keyframe: start from the current value
+            curve["keyframe_list"] = eased_keyframes(old, points, arrive, easing, prop, rate)
             existing[prop] = curve
         seg["common_keyframes"] = list(existing.values())
         names = {v[0]: k for k, v in MASK_KF.items()}
@@ -3679,8 +3737,14 @@ class Draft:
                          font_size: float, color: str, stroke_color: str | None, stroke_width: float, x: float,
                          y: float, scale: float, align: str, uppercase: bool, text_style: dict[str, Any] | None,
                          anims: dict[str, tuple] | None, use_word_timing: bool,
-                         max_chars: int | None = None) -> dict[str, Any]:
-        cues = sorted(split_cues(parse_subtitles(path), max_chars), key=lambda c: c["start"])
+                         max_chars: int | None = None, glossary: dict[str, str] | None = None) -> dict[str, Any]:
+        cues, fixed = parse_subtitles(path), {}
+        if glossary:
+            from capcut_glossary import Glossary  # here, not at the top: it imports this module
+            terms = Glossary(glossary)
+            cues = terms.cues(cues)  # before long lines are split, so a term is never cut in two
+            fixed = terms.report()
+        cues = sorted(split_cues(cues, max_chars), key=lambda c: c["start"])
         frame = self._frame()
         if track_index is None:  # a fresh text track keeps the subtitles together
             tpl_track = copy.deepcopy(_tpl("text")["track"])
@@ -3730,7 +3794,7 @@ class Draft:
         self._last_import_ids = [x["segment_id"] for x in made]
         return {"track": track_index, "imported": len(made), "cues_in_file": len(cues),
                 "cues_with_word_timing": with_words, "first": made[:5], "last": made[-1:] if len(made) > 5 else [],
-                **({"notes": notes} if notes else {})}
+                **fixed, **({"notes": notes} if notes else {})}
 
     def set_audio_denoise(self, segment_id: str, enable: bool) -> dict[str, Any]:
         track, seg, _ = self.find_segment(segment_id)

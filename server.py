@@ -39,6 +39,7 @@ import capcut_app_cache as cappcache
 import capcut_cache as ccache
 import capcut_collect as ccollect
 import capcut_portable as cportable
+from capcut_glossary import Glossary
 from capcut_timing import Timings
 import capcut_review as crev
 import capcut_audio as caud
@@ -55,6 +56,7 @@ import capcut_shapes as cshape
 import capcut_tracking as ctrack
 import capcut_validate as cval
 import capcut_broll as cbroll
+import capcut_hook as chook
 import capcut_texttemplate as ctt
 import capcut_layout as clayout
 import capcut_clipfx as cfx
@@ -187,7 +189,7 @@ BATCH_TOOLS = frozenset({
     "capcut_auto_captions", "capcut_set_audio_denoise", "capcut_apply_text_preset",
     "capcut_import_media", "capcut_remove_from_media_bin", "capcut_relink_media",
     "capcut_replace_media", "capcut_vary_text_animations", "capcut_add_library_audio",
-    "capcut_separate_audio", "capcut_set_voice_effect", "capcut_set_beats",
+    "capcut_separate_audio", "capcut_j_cut", "capcut_set_voice_effect", "capcut_set_beats",
     "capcut_set_clip_filter", "capcut_add_sticker", "capcut_set_clip_animation",
     "capcut_set_clip_color", "capcut_add_shape", "capcut_update_shape",
     "capcut_track_object", "capcut_punch_in", "capcut_set_sticker_animation",
@@ -1534,7 +1536,7 @@ def capcut_add_text(
 def capcut_add_keyframes(
     draft: str,
     segment_id: str,
-    keyframes: list[dict[str, float]],
+    keyframes: list[dict[str, Any]],
     easing: str = "linear",
     replace: bool = False,
 ) -> dict[str, Any]:
@@ -1549,7 +1551,13 @@ def capcut_add_keyframes(
             Video: all; text: x, y, scale, rotation, alpha; audio: volume only.
             Example slow push-in: [{"time_s": 0, "scale": 1.0}, {"time_s": 3, "scale": 1.3}]
             Example fade in: [{"time_s": 0, "alpha": 0}, {"time_s": 0.5, "alpha": 1}]
-        easing: "linear" or "ease" (smooth in/out).
+        easing: How it moves between keyframes. "linear"; "ease" (slow at both ends: zooms and moves inside the
+            frame); "ease_out" (fast start, long soft landing: things coming in); "ease_in" (slow start, fast end:
+            things going out); "pop" (goes 6% past the target, then settles; about 0.5-1 s); "bounce" (10% past, a
+            little back, settles). pop / bounce add their own keyframes in between; opacity and volume ease out instead.
+            A keyframe can carry its own, for the move that ends there: in fast, hold, out fast =
+            [{"time_s": 0, "x": -2}, {"time_s": 1, "x": 0, "easing": "ease_out"}, {"time_s": 3, "x": 0},
+            {"time_s": 4, "x": 2, "easing": "ease_in"}].
         replace: True removes the segment's existing keyframes first; False merges (same time = overwrite).
     """
     return _edit(draft, lambda d: d.add_keyframes(segment_id, keyframes, easing, replace))
@@ -2015,6 +2023,7 @@ def capcut_import_subtitles(
     use_word_timing: bool = True,
     preset: str | None = None,
     max_chars: int | None = None,
+    glossary: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Turn a subtitle file into timed text segments, all with one look, on their own text track.
     Accepts .srt, .vtt, or a Whisper-style .json with word timestamps
@@ -2049,6 +2058,8 @@ def capcut_import_subtitles(
         preset: Text preset name (capcut_list_text_presets) for every cue's look; position still comes from x / y.
         max_chars: Split cues longer than this into shorter ones at word boundaries (needs a Whisper JSON with word
             timestamps; SRT/VTT cues are kept as they are).
+        glossary: Words to put right, {"heard": "right"}, e.g. {"cấp kết": "CapCut"}: whole words, case ignored,
+            accents matter; word times are kept. The answer lists what was replaced and what was not heard.
     """
     if caption_name and (in_name or out_name):
         return {"error": "A caption animation replaces in/out animations in CapCut; choose one or the other."}
@@ -2058,7 +2069,7 @@ def capcut_import_subtitles(
     def run(d: cw.Draft) -> dict[str, Any]:
         look = cpre.find(preset) if preset else None
         r = d.import_subtitles(path, offset_s, track_index, font, font_size, color, stroke_color, stroke_width, x, y,
-                               scale, align, uppercase, style, anims, use_word_timing, max_chars)
+                               scale, align, uppercase, style, anims, use_word_timing, max_chars, glossary)
         if look:
             for sid in d._last_import_ids:
                 cpre.apply(d, sid, look["look"], False)
@@ -2088,6 +2099,7 @@ def capcut_auto_captions(
     in_name: str | None = None,
     out_name: str | None = None,
     max_chars: int | None = 28,
+    glossary: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Auto captions made on this Mac (no upload): transcribe the speech in the draft's clips with Whisper and add
     the subtitles as timed texts on a new text track, with word timing for karaoke caption animations.
@@ -2113,10 +2125,13 @@ def capcut_auto_captions(
         out_name: And/or an exit animation per subtitle.
         max_chars: Longest subtitle in characters; longer sentences are split at word boundaries using the spoken
             word times (28 suits a 9:16 video; None keeps Whisper's sentences).
+        glossary: Words to put right, {"heard": "right"}, e.g. {"cấp kết": "CapCut"}: whole words, case ignored,
+            accents matter; word times are kept. The answer lists what was replaced and what was not heard.
     """
     if caption_name and (in_name or out_name):
         return {"error": "A caption animation replaces in/out animations in CapCut; choose one or the other."}
     try:
+        Glossary(glossary)  # a mistake in it shows before the transcription, not after
         folder = _resolve(draft)
         clips = ccap.clips_with_sound(cw.Draft(folder), segment_ids, track_index)
         tr = ccap.transcribe(clips, model, language)
@@ -2129,7 +2144,7 @@ def capcut_auto_captions(
     def run(d: cw.Draft) -> dict[str, Any]:
         look = cpre.find(preset) if preset else None
         r = d.import_subtitles(tr["json"], 0.0, None, font, font_size, color, stroke_color, 0.08, 0.0, y, 1.0,
-                               "center", uppercase, style, anims, True, max_chars)
+                               "center", uppercase, style, anims, True, max_chars, glossary)
         if look:
             for sid in d._last_import_ids:
                 cpre.apply(d, sid, look["look"], False)
@@ -2677,6 +2692,23 @@ def capcut_separate_audio(draft: str, segment_id: str | None = None, track_index
         return {"separated": len(done), "results": done[:20], "skipped": skipped[:20]}
 
     return _edit(draft, run)
+
+
+@mcp.tool(name="capcut_j_cut", annotations=WRITE)
+def capcut_j_cut(draft: str, segment_ids: list[str], frames: int = 2) -> dict[str, Any]:
+    """J-cut: the sound of a clip starts a few frames before its picture, over the end of the clip before it, so that
+    cut speech runs on without a gap. The sound is separated first if it still is on the video clip, and goes on a
+    second voice track where the two voices overlap. Pictures do not move. What the file holds just before the
+    clip's start becomes audible: with many frames, check that it is not the end of a removed sentence.
+    The draft must not be open in CapCut.
+
+    Args:
+        draft: Draft name or id.
+        segment_ids: The video clips AFTER the cuts (one or more).
+        frames: How early, in project frames (1-60). 2 tightens speech; 10-20 lets a scene be heard before it is seen.
+    Clips that cannot be done (muted, no footage left before their start, already done) are listed in skipped.
+    """
+    return _edit(draft, lambda d: caud.j_cut(d, segment_ids, frames))
 
 
 @mcp.tool(name="capcut_list_voice_effects", annotations=READ_ONLY)
@@ -3784,7 +3816,7 @@ def capcut_set_clip_speed(
 def capcut_add_mask_keyframes(
     draft: str,
     segment_id: str,
-    keyframes: list[dict[str, float]],
+    keyframes: list[dict[str, Any]],
     easing: str = "linear",
     replace: bool = False,
 ) -> dict[str, Any]:
@@ -3799,7 +3831,8 @@ def capcut_add_mask_keyframes(
             canvas on an adjustment layer), rotation (degrees), feather (0..100), round_corner (0..100).
             Example: circle reveal growing from small to full:
             [{"time_s": 0, "width": 0.1, "height": 0.1}, {"time_s": 2, "width": 1.5, "height": 1.5}]
-        easing: "linear" or "ease".
+        easing: "linear", "ease", "ease_out", "ease_in", "pop" or "bounce", for all or per keyframe, as in
+            capcut_add_keyframes.
         replace: Remove the mask's existing keyframes first (other keyframes of the clip are kept).
     Brush masks cannot be keyframed. Replacing or removing the mask also removes its keyframes.
     """
@@ -4198,7 +4231,8 @@ def capcut_apply_style(
 
 @mcp.tool(name="capcut_transcribe_folder", annotations=READ_ONLY)
 def capcut_transcribe_folder(folder: str, recursive: bool = False, model: str = "large-v3-turbo",
-                             language: str = "vi", max_minutes: float = 15.0) -> dict[str, Any]:
+                             language: str = "vi", max_minutes: float = 15.0,
+                             glossary: dict[str, str] | None = None) -> dict[str, Any]:
     """Transcribe every clip with sound in a source folder on this Mac (mlx-whisper, nothing uploaded), with word
     timings, and cache the result: later calls (and capcut_find_takes / capcut_find_words) reuse it instantly
     until a file changes. Use it to read what was said in each clip before choosing takes by meaning.
@@ -4212,8 +4246,11 @@ def capcut_transcribe_folder(folder: str, recursive: bool = False, model: str = 
         model: "large-v3-turbo" (best for Vietnamese, cached), "small", "medium", "large-v3".
         language: Spoken language code, or "auto".
         max_minutes: Time budget for this call.
+        glossary: Words to put right in the answer, {"heard": "right"}, e.g. {"cấp kết": "CapCut"} (whole words, case
+            ignored, accents matter). The cached transcript stays as heard.
     """
     try:
+        terms = Glossary(glossary)
         files = ctake.media_files(folder, recursive)
         if not files:
             return {"error": f"No video / audio files in {folder}."}
@@ -4227,11 +4264,11 @@ def capcut_transcribe_folder(folder: str, recursive: bool = False, model: str = 
             out.append({"name": f.name, "pending": True})
             continue
         w = tr.get("words") or []
-        out.append({"name": f.name, "speech": bool(w), "text": (tr.get("text") or "")[:600],
+        out.append({"name": f.name, "speech": bool(w), "text": terms.text(tr.get("text") or "")[:600],
                     "speech_s": [w[0]["s"], w[-1]["e"]] if w else None,
                     **({"no_audio": True} if tr.get("no_audio") else {})})
     return {"folder": folder, "files": len(files), "transcribed_now": r["transcribed_now"], "seconds": r["seconds"],
-            "remaining": len(r["remaining"]), "model": r["model"], "clips": out}
+            "remaining": len(r["remaining"]), "model": r["model"], "clips": out, **terms.report()}
 
 
 @mcp.tool(name="capcut_find_takes", annotations=READ_ONLY)
@@ -4356,7 +4393,7 @@ def _words_scope(draft: str | None, file: str | None, model: str, language: str,
 @mcp.tool(name="capcut_transcript_words", annotations=READ_ONLY)
 def capcut_transcript_words(draft: str | None = None, file: str | None = None, start_s: float | None = None,
                             end_s: float | None = None, model: str = "large-v3-turbo", language: str = "vi",
-                            max_minutes: float = 10.0) -> dict[str, Any]:
+                            max_minutes: float = 10.0, glossary: dict[str, str] | None = None) -> dict[str, Any]:
     """Every spoken word with its start / end time: on a draft's timeline (timeline seconds, per clip with sound,
     muted clips skipped) or in one source file (source seconds). Use it to place cuts, texts or SFX on a word, or
     to read a stretch of voice-over closely. Words Whisper was unsure of end in "?"; pauses of 0.3 s or more are
@@ -4370,14 +4407,17 @@ def capcut_transcript_words(draft: str | None = None, file: str | None = None, s
         model: Whisper model (same cache as capcut_find_takes).
         language: Spoken language code.
         max_minutes: Time budget for transcribing.
+        glossary: Words to put right in the answer, {"heard": "right"} (see capcut_transcribe_folder).
     """
     try:
+        terms = Glossary(glossary)
         sc = _words_scope(draft, file, model, language, max_minutes, start_s, end_s)
     except (DraftError, cw.WriteError, OSError, subprocess.SubprocessError) as e:
         return {"error": str(e)}
     res = []
     for c in sc["clips"]:
         ws = [w for w in c["words"] if c["src_lo"] <= (w["s"] + w["e"]) / 2 <= c["src_hi"]]
+        ws = terms.words(ws, "w", "s", "e")
         if not ws:
             continue
         t = c["tl"]
@@ -4396,7 +4436,7 @@ def capcut_transcript_words(draft: str | None = None, file: str | None = None, s
             item["source_s"] = [round(c["src_lo"], 2), round(c["src_hi"], 2)]
         res.append(item)
     return {"clips": res, "times": "source" if file else "timeline", "words_are": "[word, start_s, end_s]",
-            "model": sc["model"]}
+            "model": sc["model"], **terms.report()}
 
 
 @mcp.tool(name="capcut_find_stumbles", annotations=READ_ONLY)
@@ -6191,7 +6231,7 @@ def capcut_insert_broll(
     mode: str = "main",
     transition: str | None = "auto",
     transition_s: float = 0.4,
-    woosh: str | None = "Woosh",
+    woosh: str | list[str | dict[str, Any]] | None = "Woosh",
     fill: bool = True,
     lead_s: float = 0.1,
     tail_s: float = 0.3,
@@ -6215,7 +6255,9 @@ def capcut_insert_broll(
         mode: "main" (replace the picture on the main track) or "overlay".
         transition: "auto", a transition name, or None for straight cuts.
         transition_s: Transition length.
-        woosh: Library sound before each transitioned cut (None for none).
+        woosh: Library sound before each transitioned cut (None for none). A list is used in turn, so that the same
+            sound does not come back at every cut: ["Woosh", {"name": "Swish", "before_s": 0.15}]. before_s: how long
+            before the cut it starts (default 0.24, right for "Woosh"); its loudest point should fall on the cut.
         fill: Scale the B-roll to fill the frame (a landscape clip in a 9:16 project is cropped, not letterboxed).
         lead_s: Start the B-roll this long before the phrase's first word.
         tail_s: Keep it this long after the phrase's last word.
@@ -6457,6 +6499,36 @@ def capcut_compare_timelines(draft: str, before: str, after: str,
                 "total": len(changes), "offset": offset, "has_more": offset + limit < len(changes),
                 "changes": changes[offset:offset + limit]}
     except (DraftError, cw.WriteError, OSError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool(name="capcut_hook_check", annotations=READ_ONLY)
+def capcut_hook_check(draft: str, until_s: float = 5.0, repeat_s: float = 5.0,
+                      timeline: str | None = None) -> dict[str, Any]:
+    """Check the opening of a short video (the hook). Reads the edit, not the picture: movement inside the footage is
+    not seen, so look at a flagged second with capcut_preview_grid before changing it. Changes nothing.
+
+    seconds: what changes in each second: cut, overlay, sticker, effect, animation, zoom, move, turn, fade, mask,
+    speed ramp, text. A slow drift (under 5% zoom in the second) and a split of one shot do not count.
+    Issues:
+        nothing_changes / text_only: a second without any change / where only words change.
+        silent_start: no sound in the first 0.2 s. no_effect_sound: no sound effect starts in the first 2 s.
+        effect_repeated: the same sound file again within repeat_s (hits up to 0.3 s apart, like typing, are one).
+
+    Args:
+        draft: Draft name or id.
+        until_s: How much of the opening to check (1-60 s).
+        repeat_s: Shortest time before the same effect may come back.
+        timeline: Timeline name or id; default: the active one.
+    """
+    try:
+        folder = _resolve(draft)
+        data, tl_meta = ctim.resolve_timeline_info(folder, timeline)
+        d = cw.Draft.__new__(cw.Draft)
+        d.folder, d.info_path, d.data = folder, cw.draft_file(folder), data
+        return {"draft": folder.name, **({"timeline": tl_meta["name"]} if tl_meta else {}),
+                **chook.check(d, until_s, repeat_s)}
+    except (DraftError, cw.WriteError, cacheck.CheckError, OSError, ValueError, KeyError) as exc:
         return {"error": str(exc)}
 
 

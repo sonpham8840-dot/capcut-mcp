@@ -42,7 +42,8 @@ def _mats(d: cw.Draft) -> dict[str, tuple[str, dict[str, Any]]]:
 
 
 def _resolve_path(d: cw.Draft, p: str) -> str:
-    return re.sub(r"##_draftpath_placeholder_[0-9A-Fa-f-]+_##", str(d.folder), p or "")
+    # a function: in a replacement text the backslashes of a Windows path would be escapes
+    return re.sub(r"##_draftpath_placeholder_[0-9A-Fa-f-]+_##", lambda _: str(d.folder), p or "")
 
 
 def collect(d: cw.Draft, kinds: dict[str, str] | None = None) -> tuple[list[dict[str, Any]], list[str]]:
