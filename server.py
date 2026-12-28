@@ -57,6 +57,8 @@ import capcut_tracking as ctrack
 import capcut_validate as cval
 import capcut_broll as cbroll
 import capcut_hook as chook
+import capcut_keycard as ckey
+import capcut_sweep as csweep
 import capcut_texttemplate as ctt
 import capcut_layout as clayout
 import capcut_clipfx as cfx
@@ -193,6 +195,7 @@ BATCH_TOOLS = frozenset({
     "capcut_set_clip_filter", "capcut_add_sticker", "capcut_set_clip_animation",
     "capcut_set_clip_color", "capcut_add_shape", "capcut_update_shape",
     "capcut_track_object", "capcut_punch_in", "capcut_set_sticker_animation",
+    "capcut_keyword_card", "capcut_light_sweep",
     "capcut_add_filter", "capcut_set_clip_mask", "capcut_set_clip_color_wheels",
     "capcut_set_clip_builtin_filter", "capcut_set_clip_remove_bg", "capcut_set_clip_chroma_key",
     "capcut_set_clip_crop", "capcut_set_clip_enhance", "capcut_add_adjustment_layer",
@@ -3394,6 +3397,124 @@ def capcut_punch_in(
         return {"segment_id": sg["id"], "at_s": round(at_s, 3), "zoom": scale, "keyframes": kfs,
                 "held_to_clip_end": stay, "phrase_match": found, "keyframed": r.get("keyframed")}
     return _edit(draft, run)
+
+
+@mcp.tool(name="capcut_keyword_card", annotations=WRITE)
+def capcut_keyword_card(
+    draft: str,
+    text: str,
+    highlight: str,
+    style: str = "bar",
+    phrase: str | None = None,
+    hit_s: float | None = None,
+    start_s: float | None = None,
+    end_s: float | None = None,
+    x: float | None = None,
+    y: float = -0.46,
+    font: str | None = None,
+    font_size: float = 19.0,
+    color: str = "#0550A9",
+    card_color: str = "#FFFFFF",
+    bar_color: str | None = None,
+    highlight_color: str | None = None,
+    exit: str = "auto",
+    sound: str | None = "auto",
+    min_score: float = 0.6,
+) -> dict[str, Any]:
+    """Add a text card with one word or figure stressed at the moment it is spoken, with its own entrance and exit.
+    style "bar": a colour bar wipes in behind the highlight, whose letters turn light; the card leaves to the left.
+    style "roll": the digits of the highlight roll like a counter and stop on the value; the card fades out.
+    Use it for prices, specs and feature names, a few per video. The card is a normal CapCut text and stays editable;
+    the bar and the rolling digits are pictures (to change the wording, delete the parts and call this again).
+    The draft must not be open in CapCut (CapCut itself may stay open on another project).
+
+    Args:
+        draft: Draft name or id.
+        text: The whole card, e.g. "Chỉ 4.490.000đ". \\n starts a new line.
+        highlight: The part to stress, as it is in the text, e.g. "4.490.000đ". On one line.
+        style: "bar" or "roll" (needs digits in the highlight).
+        phrase: What the speaker says there, if it is spoken, e.g. "4 triệu 490 nghìn": the bar lands on its first
+            word (found with Whisper, like capcut_find_words), and the card stays until it has been said.
+        hit_s: Or the moment itself, timeline seconds.
+        start_s: When the card comes in; default 0.4 s before the moment.
+        end_s: When it is gone; default 0.3 s after the phrase, at least 1.7 s after the moment.
+        x: Card centre, -1..1; default -0.07 on a vertical video (clear of TikTok's buttons), else 0.
+        y: Card centre, -1 bottom..1 top.
+        font: Font name or file; default Gilmer Heavy (Arial on Windows).
+        font_size: CapCut font size; made smaller by itself if the card would be too wide.
+        color: Text colour, and the bar's unless bar_color is given.
+        card_color: The box behind the text.
+        bar_color: Style "bar" only.
+        highlight_color: Highlight letters: default card_color on the bar, or color for rolling digits.
+        exit: "auto" (bar: slide, roll: fade), "slide", "fade" or "cut" (no exit).
+        sound: Library sound at the moment, "auto" for the style's own, or None.
+        min_score: Phrase match threshold (0..1).
+    """
+    found = None
+    if phrase:
+        r = capcut_find_words(draft=draft, phrase=phrase, min_score=min_score)
+        if r.get("error"):
+            return r
+        hits = [h for h in r.get("hits") or [] if (start_s is None or h["start_s"] >= start_s - 0.05)
+                and (end_s is None or h["start_s"] < end_s)]
+        if not hits:
+            return {"error": f"'{phrase}' was not found in the clips' audio (min_score {min_score}).",
+                    "transcribed": r.get("clips")}
+        found = hits[0]
+        hit_s = float(found["start_s"])
+        if end_s is None:
+            end_s = max(hit_s + 1.7, float(found.get("end_s", hit_s)) + 0.3)
+    if hit_s is None:
+        if start_s is None:
+            return {"error": "Say when: phrase, hit_s or start_s."}
+        hit_s = start_s + 0.4
+    start = max(0.0, hit_s - 0.4) if start_s is None else start_s
+    end = hit_s + 1.7 if end_s is None else end_s
+
+    def run(d: cw.Draft) -> dict[str, Any]:
+        r = ckey.add_card(d, text, highlight, start, hit_s, end, style=style, x=x, y=y, font=font, font_size=font_size,
+                          color=color, card_color=card_color, bar_color=bar_color, highlight_color=highlight_color,
+                          exit=exit, sound=sound)
+        return {**r, **({"phrase_match": found} if found else {})}
+    return _edit(draft, run)
+
+
+@mcp.tool(name="capcut_light_sweep", annotations=WRITE)
+def capcut_light_sweep(
+    draft: str,
+    segment_id: str,
+    box_px: list[float] | None = None,
+    points_px: list[list[float]] | None = None,
+    not_points_px: list[list[float]] | None = None,
+    start_s: float | None = None,
+    sweep_s: float = 1.2,
+    strength: float = 0.5,
+    angle: float = 24.0,
+    color: str = "#E6F5FF",
+    sound: str | None = None,
+) -> dict[str, Any]:
+    """Let a band of light cross one object in a clip (a product, a screen) and nothing around it, following the
+    object as it or the camera moves. The object is tracked on this computer with SAM 2.1, about 10-30 s for a
+    1.2 s sweep. The light is a transparent clip right above the clip, below texts and logos; delete it to undo.
+    Look at check_image in the answer (three frames, outline in red) before exporting: if a part is missing or too
+    much is included, delete light_segment_id and call again with points. The draft must not be open in CapCut.
+
+    Args:
+        draft: Draft name or id.
+        segment_id: The video clip with the object.
+        box_px: Box around the object at start_s: [x0, y0, x1, y1] in canvas pixels from the top-left (measure on
+            capcut_preview_frame at full size).
+        points_px: Points on the object [[x, y], ...], also for parts the box alone misses; with or without box_px.
+        not_points_px: Points that do not belong to it (a cable, a hand).
+        start_s: When the light starts, timeline seconds; default 0.4 s into the clip.
+        sweep_s: How long it takes to cross (0.3-4).
+        strength: Brightness 0..1 (0.5 reads as a clean gloss; 0.8 on bright objects).
+        angle: Tilt of the band in degrees; negative leans the other way.
+        color: Colour of the light.
+        sound: Library sound with it, e.g. "Woosh"; default none.
+    """
+    return _edit(draft, lambda d: csweep.add_sweep(d, segment_id, box_px, points_px, not_points_px, start_s, sweep_s,
+                                                    strength, angle, color, sound))
 
 
 @mcp.tool(name="capcut_list_sticker_animations", annotations=READ_ONLY)

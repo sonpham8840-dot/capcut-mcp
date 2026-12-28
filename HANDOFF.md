@@ -4,7 +4,7 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 
 ## Trạng thái hiện tại
 - MCP đăng ký ở `~/.claude.json` → `mcpServers.capcut` (`uv run --quiet --script ~/tools/capcut-mcp/server.py`). Cấu hình này nằm trên máy, không theo tài khoản.
-- **155 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
+- **157 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
 - Không có việc nào đang làm dở. CapCut đang đóng; không còn draft test `zz_*` nào (đã chuyển vào Thùng rác).
 
 ## Đa nền tảng: một nhánh `main` cho cả macOS và Windows
@@ -226,3 +226,10 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - Đã thử trên CapCut Windows 10.0.0 (xuất và đo từng khung). Woosh luân phiên với tiếng thật trong thư viện: chưa thử.
 - Đã thử trên CapCut macOS 10.0.7-beta1 (28/12/2026, xuất 1080p và đo từng khung): 6 easing trên clip lệch tối đa ~2 px / 1920, trên mask lệch vị trí tối đa 1,8 px và độ rộng 1 px; J-cut 2 khung cho tiếng vào ở 2,93 s, hình đổi ở 3,00 s. Test ghi trong `tests/smoke_test.py` cũng đạt trên macOS.
 - **Giới hạn của J-cut:** chỉ dùng tiếng còn trong clip hoặc tách ra từ chính clip đó. Draft để giọng ở track riêng và tắt tiếng clip hình thì mọi clip bị bỏ qua ("its sound is muted").
+
+## Thẻ chữ nhấn từ khoá, vệt sáng trên sản phẩm, lỗi nhấp nháy keyframe X (28/12/2026, 157 tool)
+
+- **`capcut_keycard.py` (`capcut_keyword_card`):** thẻ là chữ CapCut có Background; thanh nền (PNG) và số cuộn (ProRes 4444, alpha nhân sẵn) nằm trong thư mục draft, đường dẫn dạng placeholder nên nhân bản project vẫn dùng được. Vị trí từ nhấn tính bằng cùng công thức với `text_metrics`; đường chân chữ = tâm khung + (ascender + descender) / 2 của font. Kiểu `roll`: con số thật vẫn nằm trong thẻ, tô trùng màu nền để giữ chỗ.
+- **`capcut_sweep.py` (`capcut_light_sweep`):** SAM bám ~12,5 khung/giây trong đúng đoạn có ánh sáng; `steady()` thay khung có viền nhảy (diện tích lệch > 3,5% so với lân cận); lớp sáng chép crop / vị trí / zoom của clip. Lóe ở mép phải để rất nhẹ, mạnh quá thì lộ chỗ viền gợn.
+- **Lỗi CapCut 10.0.7 đã né:** clip ảnh / video có keyframe Position X mà không có Y bị vẽ xen kẽ ở +y và −y từng khung (nhấp nháy). `add_keyframes` giờ tự thêm đường Y phẳng (`pair_x_with_y`, id có đuôi `FLAT_Y_ID`). Đã đo: chỉ Y, chữ, shape, mask và scale một chiều không bị.
+- Đã thử trên CapCut macOS 10.0.7-beta1: dọc và ngang, thẻ 1 và 2 dòng, clip đang zoom, clip crop + tốc độ 1,4x. CapCut Windows: chưa thử (đường chữ, ProRes 4444 có alpha).
