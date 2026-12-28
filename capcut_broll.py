@@ -13,6 +13,7 @@ import capcut_writer as cw
 
 US = cw.US
 TRANSITIONS = ("Pull in", "Swoosh Left", "Left", "Pull the screen left")
+WOOSH_BEFORE_S = 0.24  # puts the loudest point of CapCut's "Woosh" on the cut
 
 
 class BrollError(cw.WriteError):
@@ -34,6 +35,17 @@ def _fill_scale(d: cw.Draft, path: str, w: int, h: int) -> float:
     fit = min(W / w, H / h)
     cover = max(W / w, H / h)
     return round(cover / fit, 4)
+
+
+def _sounds(woosh: str | list[str | dict[str, Any]] | None) -> list[tuple[str, float]]:
+    """(library sound, how long before the cut it starts), taken in turn."""
+    out = []
+    for w in [woosh] if isinstance(woosh, (str, dict)) else woosh or []:
+        w = w if isinstance(w, dict) else {"name": w}
+        if not w.get("name"):
+            raise BrollError('woosh is a sound name, or a list of names / {"name": "...", "before_s": 0.24}.')
+        out.append((str(w["name"]), float(w.get("before_s", WOOSH_BEFORE_S))))
+    return out
 
 
 def plan(d: cw.Draft, items: list[dict[str, Any]], hits: dict[int, dict[str, Any]], default_lead: float,
@@ -79,10 +91,12 @@ def plan(d: cw.Draft, items: list[dict[str, Any]], hits: dict[int, dict[str, Any
 
 
 def insert(d: cw.Draft, items: list[dict[str, Any]], hits: dict[int, dict[str, Any]], *, mode: str = "main",
-           transition: str | None = "auto", transition_s: float = 0.4, woosh: str | None = "Woosh",
+           transition: str | None = "auto", transition_s: float = 0.4,
+           woosh: str | list[str | dict[str, Any]] | None = "Woosh",
            fill: bool = True, lead_s: float = 0.1, tail_s: float = 0.3) -> dict[str, Any]:
     if mode not in ("main", "overlay"):
         raise BrollError('mode is "main" or "overlay".')
+    sounds = _sounds(woosh)
     spans = plan(d, items, hits, lead_s, tail_s)
     main = next((t for t in d.tracks if t["type"] == "video"), None)
     if main is None:
@@ -177,10 +191,12 @@ def insert(d: cw.Draft, items: list[dict[str, Any]], hits: dict[int, dict[str, A
                 continue
             n += 1
             cut = {"at_s": round(ae / US, 3), "transition": name}
-            if woosh:
+            if sounds:
+                sound, before = sounds[(n - 1) % len(sounds)]
                 try:
-                    caud.add_library_audio(d, woosh, "sound", max(0.0, ae / US - 0.24), None, None, 1.0)
-                    cut["woosh_s"] = round(max(0.0, ae / US - 0.24), 3)
+                    caud.add_library_audio(d, sound, "sound", max(0.0, ae / US - before), None, None, 1.0)
+                    cut["woosh_s"] = round(max(0.0, ae / US - before), 3)
+                    cut["woosh"] = sound
                 except Exception as e:  # noqa: BLE001
                     cut["woosh_error"] = str(e)[:120]
             cuts.append(cut)

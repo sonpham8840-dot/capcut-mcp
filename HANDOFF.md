@@ -4,7 +4,7 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 
 ## Trạng thái hiện tại
 - MCP đăng ký ở `~/.claude.json` → `mcpServers.capcut` (`uv run --quiet --script ~/tools/capcut-mcp/server.py`). Cấu hình này nằm trên máy, không theo tài khoản.
-- **153 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
+- **155 tool** (macOS), đã kiểm thử với CapCut 9.9.0 / 9.9.7-beta1 trên macOS. Mọi tính năng ghi trong USAGE.md đều đã mở trong CapCut xem, trừ các mục ghi "chưa đối chiếu / chưa thử".
 - Không có việc nào đang làm dở. CapCut đang đóng; không còn draft test `zz_*` nào (đã chuyển vào Thùng rác).
 
 ## Đa nền tảng: một nhánh `main` cho cả macOS và Windows
@@ -215,3 +215,12 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - **`capcut_export_parts` làm tiếp:** `parts.json` trong thư mục phần ghi khoá (timeline + file media + thông số xuất) và các phần đã xong; gọi lại cùng tham số thì dùng lại (`reused: true`). Draft tạm `zz_part*` của lần dở được đưa vào Thùng rác ở lần chạy sau. Xong hết thì xoá `parts.json`.
 - **Vòng chờ render (`_blocking_render`):** trang "xong" cộng khung tạm của CapCut cùng hiện không còn bị báo `CAPCUT_POPUP_BLOCKED`.
 - Đã thử trên CapCut 10.0.7-beta1: dời 4 clip có Cross Fade rồi mở / lưu, xuất 3 phần có ngắt giả ở phần 2, xuất 3 lần bản sao một project 63 đoạn. Tình huống trùng lúc của vòng chờ render chỉ thử được bằng dữ liệu ghi lại. Windows: chưa thử trên CapCut Windows.
+
+## Easing, J-cut, từ điển phụ đề, kiểm tra hook (28/12/2026, 155 tool)
+
+- **Easing (`capcut_writer.eased_keyframes`):** một hàm dùng chung cho keyframe thường và keyframe mask. CapCut lưu preset "Ease Out" là `right_control.x = 0` ở keyframe đầu, `left_control.x = -0,42 × khoảng cách` ở keyframe sau, `y = 0`, `curveType` `FreeCurveInOut` (7.0) hoặc `FreeCurveIn` / `FreeCurveOut` (8.8); `graphID` trỏ tới `keyframe_graph_list` và có thể để trống. MCP dùng 0,8 thay cho 0,42 để vào nhanh hơn. `linear` và `ease` cho kết quả y như trước.
+- **J-cut (`capcut_audio.j_cut`):** tìm tiếng đã tách bằng `video_id` = material video và cùng điểm bắt đầu với hình. Chỉ đặt giọng lên track toàn giọng đã tách, không chen vào track nhạc / SFX.
+- **`capcut_glossary.py`, `capcut_hook.py`:** module mới, xem USAGE.md.
+- **Lỗi cũ đã sửa (Windows):** `capcut_audiocheck._resolve_path` đưa đường dẫn `C:\Users\...` vào `re.sub` làm chuỗi thay thế nên luôn báo `bad escape \U`; `capcut_audio_check`, `capcut_audio_fix` và xuất stem không chạy được trên Windows.
+- **Chưa sửa:** `capcut_export` trên Windows có lúc báo `WinError 32` khi chuyển file từ Downloads vì CapCut còn giữ file. File đích đã đủ, bản gốc còn nằm lại trong Downloads.
+- Đã thử trên CapCut Windows 10.0.0 (xuất và đo từng khung). macOS: mới qua CI, chưa thử trên máy thật.

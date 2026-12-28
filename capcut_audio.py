@@ -212,6 +212,96 @@ def separate_audio(d: "cw.Draft", segment_id: str, track_index: int | None) -> d
             "moved_to_audio": moved}
 
 
+def _own_sound(d: "cw.Draft", seg: dict[str, Any]) -> dict[str, Any] | None:
+    """The audio clip that carries a video clip's separated sound and starts with its picture."""
+    ids = {m["id"] for m in d.materials.get("audios", []) if m.get("video_id") == seg["material_id"]}
+    start = seg["target_timerange"]["start"]
+    return next((s for t in d.tracks if t["type"] == "audio" for s in t["segments"]
+                 if s["material_id"] in ids and abs(s["target_timerange"]["start"] - start) < d._frame() / 2), None)
+
+
+def _voice_track(d: "cw.Draft", start: int, dur: int, seg: dict[str, Any] | None) -> int | str:
+    """An audio track that is free from start for dur (seg itself does not count): the one seg is on, else one
+    that holds nothing but separated voices, so that a voice never lands between music or effects."""
+    voices = {m["id"] for m in d.materials.get("audios", []) if m.get("type") == "video_original_sound"}
+    best: int | str = "new"
+    for i, t in enumerate(d.tracks):
+        mine = seg is not None and any(s is seg for s in t["segments"])
+        others = [s for s in t["segments"] if s is not seg]
+        if t["type"] != "audio" or not d._free({"segments": others}, start, dur):
+            continue
+        if mine:
+            return i
+        if best == "new" and others and not int(t.get("attribute") or 0) & 1 \
+                and all(s["material_id"] in voices for s in others):
+            best = i
+    return best
+
+
+def j_cut(d: "cw.Draft", segment_ids: list[str], frames: int) -> dict[str, Any]:
+    """Let each clip's sound start a few frames before its picture, over the end of the clip before it."""
+    if not segment_ids:
+        raise AudioError("segment_ids is empty.")
+    frame = d._frame()
+    if not 1 <= frames <= 60:
+        raise AudioError("frames is 1..60.")
+    lead = int(round(frames * frame))
+    clips = []
+    for sid in dict.fromkeys(segment_ids):
+        track, seg, _ = d.find_segment(sid)
+        if track["type"] != "video":
+            raise AudioError(f"{sid} is on a '{track['type']}' track. Give the video clip after the cut.")
+        clips.append(seg)
+    done, skipped = [], []
+    for seg in sorted(clips, key=lambda s: s["target_timerange"]["start"]):
+        def skip(why: str) -> None:
+            skipped.append({"segment_id": seg["id"], "why": why})
+
+        mat = d._material_of(seg)
+        start, dur = seg["target_timerange"]["start"], seg["target_timerange"]["duration"]
+        apart = bool(mat.get("has_sound_separated"))
+        own = _own_sound(d, seg) if apart else None
+        if mat.get("type") != "video" or not mat.get("has_audio", True):
+            skip("this clip has no sound")
+            continue
+        if apart and own is None:
+            skip("its sound is on an audio track but does not start with the picture (a J-cut already, or moved)")
+            continue
+        sound = own or seg
+        if float(sound.get("volume", 1.0)) <= 0:
+            skip("its sound is muted")
+            continue
+        if d._is_curve_speed(sound):
+            skip("clips with a speed curve cannot be done here")
+            continue
+        if start < lead:
+            skip("there is no room before it on the timeline")
+            continue
+        src_lead = int(round(lead * float(sound.get("speed") or 1.0)))
+        room = int(sound["source_timerange"]["start"])
+        if room < src_lead:
+            skip(f"the file has only {int(room / src_lead * frames)} frame(s) before this clip's start")
+            continue
+        # a sped-up clip's sound is first put down at its full source length
+        need = dur if apart else max(dur, int(seg["source_timerange"]["duration"]))
+        where = _voice_track(d, start - lead, need + lead, own)
+        if own is None:
+            own = d.find_segment(separate_audio(d, seg["id"], where)["audio_segment_id"])[1]
+        elif where == "new" or not any(s is own for s in d.tracks[where]["segments"]):
+            d.update_segment(own["id"], track_index=where)
+        own["target_timerange"] = {"start": start - lead, "duration": own["target_timerange"]["duration"] + lead}
+        src = own["source_timerange"]
+        own["source_timerange"] = {"start": src["start"] - src_lead, "duration": src["duration"] + src_lead}
+        track = d.find_segment(own["id"])[0]
+        track["segments"].sort(key=lambda s: s["target_timerange"]["start"])
+        done.append({"segment_id": seg["id"], "audio_segment_id": own["id"], "audio_track": d.tracks.index(track),
+                     "cut_s": round(start / cw.US, 3), "sound_from_s": round((start - lead) / cw.US, 3),
+                     "sound_separated": not apart})
+    if not done:
+        raise AudioError("Nothing changed. " + "; ".join(f"{x['segment_id']}: {x['why']}" for x in skipped) + ".")
+    return {"frames": frames, "j_cuts": done, **({"skipped": skipped} if skipped else {})}
+
+
 def set_voice_effect(d: "cw.Draft", segment_id: str, name: str | None, params: dict[str, float] | None) -> dict[str, Any]:
     track, seg, _ = d.find_segment(segment_id)
     if track["type"] not in ("audio", "video"):
