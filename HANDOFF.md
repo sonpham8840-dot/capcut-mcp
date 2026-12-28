@@ -223,4 +223,6 @@ File này để phiên Claude mới (kể cả sau khi đổi tài khoản) làm
 - **`capcut_glossary.py`, `capcut_hook.py`:** module mới, xem USAGE.md.
 - **Lỗi cũ đã sửa (Windows):** `capcut_audiocheck._resolve_path` đưa đường dẫn `C:\Users\...` vào `re.sub` làm chuỗi thay thế nên luôn báo `bad escape \U`; `capcut_audio_check`, `capcut_audio_fix` và xuất stem không chạy được trên Windows.
 - **Chưa sửa:** `capcut_export` trên Windows có lúc báo `WinError 32` khi chuyển file từ Downloads vì CapCut còn giữ file. File đích đã đủ, bản gốc còn nằm lại trong Downloads.
-- Đã thử trên CapCut Windows 10.0.0 (xuất và đo từng khung). macOS: mới qua CI, chưa thử trên máy thật.
+- Đã thử trên CapCut Windows 10.0.0 (xuất và đo từng khung). Woosh luân phiên với tiếng thật trong thư viện: chưa thử.
+- Đã thử trên CapCut macOS 10.0.7-beta1 (28/12/2026, xuất 1080p và đo từng khung): 6 easing trên clip lệch tối đa ~2 px / 1920, trên mask lệch vị trí tối đa 1,8 px và độ rộng 1 px; J-cut 2 khung cho tiếng vào ở 2,93 s, hình đổi ở 3,00 s. Test ghi trong `tests/smoke_test.py` cũng đạt trên macOS.
+- **Giới hạn của J-cut:** chỉ dùng tiếng còn trong clip hoặc tách ra từ chính clip đó. Draft để giọng ở track riêng và tắt tiếng clip hình thì mọi clip bị bỏ qua ("its sound is muted").
