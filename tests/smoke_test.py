@@ -28,7 +28,7 @@ MAIN_JSON = "draft_content.json" if WINDOWS else "draft_info.json"  # the file C
 
 # Tools every platform must offer (the shared set from server.py). A tool added to server.py that cannot run on
 # one platform must be listed in that platform's skip list on purpose, not go missing by accident.
-SHARED_MIN = 155
+SHARED_MIN = 157
 MUST_HAVE = [
     "capcut_list_drafts", "capcut_get_draft", "capcut_list_segments", "capcut_batch", "capcut_create_draft",
     "capcut_restore_backup", "capcut_open_project", "capcut_preview_frame", "capcut_preview_grid", "capcut_export",
@@ -36,6 +36,7 @@ MUST_HAVE = [
     "capcut_ui_selfcheck", "capcut_mcp_update", "capcut_ui_screenshot", "capcut_ui_scroll", "capcut_auto_captions",
     "capcut_find_takes",
     "capcut_track_object", "capcut_freeze_frame", "capcut_j_cut", "capcut_hook_check",
+    "capcut_keyword_card", "capcut_light_sweep",
     "capcut_safe_zone_check", "capcut_export_check", "capcut_cache_report", "capcut_validate",
     "capcut_rename_draft", "capcut_duplicate_draft", "capcut_trash_draft", "capcut_package_project",
     "capcut_import_package",
@@ -257,6 +258,43 @@ def check_easing() -> None:
         raise AssertionError(bad)
     print("PASS: keyframe easing: ease_out, ease_in, pop, bounce, per keyframe")
 
+    # a clip that only moves along X gets a flat Y curve too (CapCut flips it up and down without one)
+    seg = make_clip("m", 0, 5, src=2)
+    seg["clip"]["transform"] = {"x": 0.0, "y": -0.46}
+    d = make_draft([{"type": "video", "segments": [seg]}])
+    d.add_keyframes("m", [{"time_s": 0, "x": -1}, {"time_s": 1, "x": 0}], "ease_out", False)
+    assert [k[:2] for k in keys("KFTypePositionY")] == [(0, -0.46), (1_000_000, -0.46)]
+    d.add_keyframes("m", [{"time_s": 3, "x": 1}], "linear", False)
+    assert [k[:2] for k in keys("KFTypePositionY")] == [(0, -0.46), (1_000_000, -0.46), (3_000_000, -0.46)]
+    r = d.update_segment("m", y=0.2)
+    assert {k[1] for k in keys("KFTypePositionY")} == {0.2} and "keyframes win" not in str(r), r
+    d.add_keyframes("m", [{"time_s": 1, "y": 0}, {"time_s": 2, "y": 1}], "linear", False)  # a real move replaces it
+    assert [k[:2] for k in keys("KFTypePositionY")] == [(1_000_000, 0), (2_000_000, 1)], keys("KFTypePositionY")
+    print("PASS: a move along X keeps its height")
+
+
+def check_light_sweep(tmp: Path, ffmpeg: str | None) -> None:
+    """The parts without the tracker: outlines that jump are repaired, the light stays inside the object."""
+    import numpy as np
+    import capcut_sweep as csweep
+    masks = np.zeros((20, 120, 90), bool)
+    for i in range(20):
+        masks[i, 30 + i:80 + i, 20:70] = True
+    want = masks.copy()
+    masks[8, :60] = False      # half of the object lost for one frame
+    masks[13] = True           # everything taken for the object
+    out, fixed = csweep.steady(masks)
+    assert fixed == [8, 13] and all((out[i] ^ want[i]).mean() < 0.03 for i in fixed), fixed
+    if ffmpeg:
+        mov = tmp / "light.mov"
+        seen = csweep.draw(mov, out, 180, 240, 25, 0.5, 24, "#E6F5FF")
+        i, rgba = seen[1]
+        far = np.ones((240, 180), bool)
+        far[2 * (30 + i) - 20:2 * (80 + i) + 20, 20:160] = False
+        assert rgba[..., 3].max() > 80 and rgba[far].max() == 0, (rgba[..., 3].max(), rgba[far].max())
+        assert mov.stat().st_size > 0
+    print("PASS: light sweep: steady outline, light only on the object")
+
 
 def check_glossary(tmp_path: Path) -> None:
     sys.path.insert(0, str(REPO))
@@ -335,6 +373,32 @@ def check_broll_sounds() -> None:
     print("PASS: B-roll whooshes in turn")
 
 
+async def check_keyword_card(call, root: Path, video: Path) -> None:
+    name = "Test thẻ chữ"
+    await call("capcut_create_draft", {"name": name, "width": 1080, "height": 1920, "fps": 25})
+    await call("capcut_add_video", {"draft": name, "path": str(video)})
+    base = {"draft": name, "text": "Chỉ 4.490.000đ", "highlight": "4.490.000Đ", "font": "Arial"}
+    bar = await call("capcut_keyword_card", {**base, "hit_s": 0.6, "end_s": 2.4})
+    roll = await call("capcut_keyword_card", {**base, "style": "roll", "start_s": 3, "end_s": 5, "exit": "cut"})
+    assert (bar["start_s"], bar["end_s"], bar["highlight"]) == (0.2, 2.4, "4.490.000Đ"), bar
+    data = json.loads((root / name / MAIN_JSON).read_bytes())
+    at = {s["id"]: (i, t["type"], s) for i, t in enumerate(data["tracks"]) for s in t["segments"]}
+    card, strip, word = (at[bar["segments"][k]] for k in ("card", "bar", "highlight"))
+    assert card[0] < strip[0] < word[0], "card, then the bar, then the light letters"
+    assert at[roll["segments"]["card"]][0] == card[0] and at[roll["segments"]["roll"]][0] == strip[0], "tracks are reused"
+    files = [Path(m["path"].replace("\\", "/")) for m in data["materials"]["videos"]]
+    files = files[1:]  # after the clip itself
+    assert len(files) == 2 and all("draftpath_placeholder" in str(f) and (root / name / f.name).is_file() for f in files), files
+    texts = [json.loads(m["content"]) for m in data["materials"]["texts"]]
+    assert [t["text"] for t in texts] == ["Chỉ  4.490.000đ", "4.490.000đ", "Chỉ 4.490.000đ"], texts
+    assert len(texts[2]["styles"]) == 2, "the figure under the rolling digits has the card's colour"
+    for bad, why in (({"highlight": "5"}, "not in the text"), ({"text": "Có WDR", "highlight": "WDR", "style": "roll"}, "digits"),
+                     ({"end_s": 1.0}, "to be read")):
+        r = await call("capcut_keyword_card", {**base, "hit_s": 6.6, "end_s": 9, **bad}, True)
+        assert why in r["error"] or "moment" in r["error"], r
+    print("PASS: keyword card: bar, rolling digits, layers, files in the project")
+
+
 async def check_j_cut(call, root: Path, tmp_path: Path, ffmpeg: str) -> None:
     talk = tmp_path / "talk.mp4"
     subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x240:r=25:d=6", "-f", "lavfi", "-i",
@@ -407,6 +471,7 @@ async def main() -> None:
         check_popup_rules()
         check_parts_state(tmp_path)
         check_easing()
+        check_light_sweep(tmp_path, shutil.which("ffmpeg"))
         check_glossary(tmp_path)
         check_hook()
         check_broll_sounds()
@@ -513,6 +578,7 @@ async def main() -> None:
 
                     await check_row_of_clips(call, root, tmp_path, video)
                     await check_j_cut(call, root, tmp_path, ffmpeg)
+                    await check_keyword_card(call, root, video)
         print("PASS: smoke test")
 
 

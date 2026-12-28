@@ -386,6 +386,30 @@ def eased_keyframes(old: list[dict[str, Any]], points: dict[int, float], arrive:
     return klist
 
 
+# CapCut (10.0.7 on macOS, 28/12/2026) draws a picture / video clip that has X keyframes but no Y keyframes at +y and
+# -y in turn, one frame each: anything off the vertical centre flickers. Y alone, texts, shapes and masks are fine.
+# So a move along X also gets a flat Y curve; its id ends like this, so that later edits know it is only a companion.
+FLAT_Y_ID = "F1A7F1A7F1A7"
+
+
+def flat_y(curve: dict[str, Any] | None) -> bool:
+    """True for a companion Y curve that still holds one value."""
+    return bool(curve) and str(curve.get("id", "")).endswith(FLAT_Y_ID) \
+        and len({k["values"][0] for k in curve["keyframe_list"]}) == 1
+
+
+def pair_x_with_y(seg: dict[str, Any], y: float) -> None:
+    """Give a video clip's X keyframes their flat Y curve (see FLAT_Y_ID), or remake it after X changed."""
+    curves = {c["property_type"]: c for c in seg.get("common_keyframes") or []}
+    x, old = curves.get("KFTypePositionX"), curves.get("KFTypePositionY")
+    if not (x and x["keyframe_list"]) or (old and old["keyframe_list"] and not flat_y(old)):
+        return
+    points = {k["time_offset"]: float(y) for k in x["keyframe_list"]}
+    new = {"id": new_id()[:-len(FLAT_Y_ID)] + FLAT_Y_ID, "material_id": "", "property_type": "KFTypePositionY",
+           "keyframe_list": eased_keyframes([], points, {}, "linear", "KFTypePositionY")}
+    seg["common_keyframes"] = [c for c in seg["common_keyframes"] if c is not old] + [new]
+
+
 def set_scale(seg: dict[str, Any], scale: float | None, scale_x: float | None, scale_y: float | None,
               current: dict[str, float] | None = None) -> None:
     """Write clip scale like CapCut: equal X/Y -> Uniform scale on; different X/Y -> Uniform scale off."""
@@ -1664,6 +1688,8 @@ class Draft:
                     want.setdefault("KFTypeScaleY", {})[when] = float(kf[k])  # non-uniform clip: scale both axes
                 want.setdefault(prop, {})[when] = float(kf[k])
         existing = {} if replace else {c["property_type"]: c for c in seg.get("common_keyframes") or []}
+        if "KFTypePositionY" in want and flat_y(existing.get("KFTypePositionY")):
+            del existing["KFTypePositionY"]  # real Y keyframes take the place of the flat companion
         for prop, points in want.items():
             curve = existing.get(prop) or {"id": new_id(), "material_id": "", "property_type": prop, "keyframe_list": []}
             old = curve["keyframe_list"]
@@ -1673,8 +1699,10 @@ class Draft:
             curve["keyframe_list"] = eased_keyframes(old, points, arrive, easing, prop, rate)
             existing[prop] = curve
         seg["common_keyframes"] = list(existing.values())
+        if track["type"] == "video":
+            pair_x_with_y(seg, self._static_value(seg, "KFTypePositionY"))
         return {"segment_id": segment_id,
-                "keyframed": {p: len(c["keyframe_list"]) for p, c in existing.items()}}
+                "keyframed": {c["property_type"]: len(c["keyframe_list"]) for c in seg["common_keyframes"]}}
 
     def add_mask_keyframes(self, segment_id: str, keyframes: list[dict[str, Any]], easing: str,
                            replace: bool) -> dict[str, Any]:
@@ -3193,7 +3221,8 @@ class Draft:
         dest["segments"].sort(key=lambda s: s["target_timerange"]["start"])
         # look and sound
         has_clip = isinstance(seg.get("clip"), dict)
-        kf_props = {c["property_type"] for c in seg.get("common_keyframes") or [] if c.get("keyframe_list")}
+        kf_props = {c["property_type"] for c in seg.get("common_keyframes") or [] if c.get("keyframe_list")
+                    and not flat_y(c)}
         look = {"x": x, "y": y, "scale": scale, "scale_x": scale_x, "scale_y": scale_y, "rotation": rotation,
                 "alpha": alpha, "flip_horizontal": flip_horizontal, "flip_vertical": flip_vertical}
         if any(v is not None for v in look.values()):
@@ -3206,6 +3235,8 @@ class Draft:
                     t["x"] = float(x)
                 if y is not None:
                     t["y"] = float(y)
+                    if ttype == "video":
+                        pair_x_with_y(seg, t["y"])  # a flat Y curve moves along
             if scale is not None or scale_x is not None or scale_y is not None:
                 cur = clip.get("scale") or {"x": 1.0, "y": 1.0}
                 set_scale(seg, scale, scale_x, scale_y, cur)

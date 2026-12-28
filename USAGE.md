@@ -934,3 +934,18 @@ Kết quả `{ok, capcut_version, checks: [{check, ok, detail, seconds}], failed
 ### `capcut_insert_broll`: nhiều tiếng whoosh
 - `woosh` nhận cả danh sách, dùng xoay vòng theo từng cú cắt: `["Woosh", {"name": "Swish", "before_s": 0.15}]`. `before_s` là khoảng tiếng bắt đầu trước cú cắt (mặc định 0,24 s, hợp với "Woosh"); đỉnh tiếng nên rơi đúng cú cắt.
 - Mới kiểm bằng test tự động; chưa nghe trong CapCut.
+
+## Thẻ chữ nhấn từ khoá và vệt sáng trên sản phẩm (28/12/2026)
+
+### `capcut_keyword_card(draft, text, highlight, style="bar", phrase=..., ...)` (`capcut_keycard.py`)
+- `style="bar"`: thanh màu quét ra sau từ nhấn, chữ đổi sang màu sáng, thẻ trượt trái rồi mờ đi. `style="roll"`: chữ số cuộn rồi dừng ở giá trị, thẻ mờ đi (từ nhấn phải có chữ số).
+- Khớp theo lời: `phrase="4 triệu 490 nghìn"` là câu MC nói (khác chữ trên thẻ cũng được). Hoặc `hit_s`, hoặc chỉ `start_s`.
+- Ví dụ: `text="Chỉ 4.490.000đ", highlight="4.490.000đ", phrase="4 triệu 490 nghìn"`; hai dòng: `text="6 đèn hồng ngoại\ntự động bật", highlight="6 đèn"`.
+- Mặc định theo kiểu Vietmap đã duyệt: chữ navy `#0550A9`, nền trắng bo góc, cỡ 19, y −0,46. Khung ngang: dùng cỡ khoảng 9–11 (CapCut vẽ cùng cỡ chữ to hơn 1,78 lần). Quá rộng thì tự thu cỡ và báo trong `notes`.
+- Sửa nội dung: xoá các đoạn trong `segments` rồi gọi lại. Tiếng: `sound="auto"`, tên trong thư viện, hoặc `None`.
+
+### `capcut_light_sweep(draft, segment_id, box_px, points_px, not_points_px, ...)` (`capcut_sweep.py`)
+- Vệt sáng lướt qua đúng một vật và bám theo nó; nền giữ nguyên. Lớp sáng nằm ngay trên clip, dưới chữ và logo; xoá `light_segment_id` là hết.
+- `box_px` / `points_px` tính bằng pixel khung hình từ góc trên trái, tại `start_s`. Vật có nhiều phần (thân máy, ống kính tròn) thì cho thêm điểm trên từng phần; dây cáp, tay cầm thì cho vào `not_points_px`.
+- **Luôn xem `check_image`** trước khi xuất: 3 khung, viền đỏ là phần máy nhận ra.
+- 1,2 giây ánh sáng mất khoảng 15–50 giây xử lý (M4). Không dùng được với clip xoay hoặc có curve tốc độ. Clip có chuyển cảnh: đặt vệt sáng ngoài đoạn chuyển.
